@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { flaggedPassages, inventedClaims, inventedNumbers, isFrom, namesStory, usefulAction } from "../fact-check.js";
+import { flaggedPassages, inventedClaims, inventedNumbers, isFrom, namesStory, overstated, repeats, usefulAction } from "../fact-check.js";
 import { startFakes } from "./helpers/harness.js";
 
 const GIT = "Git 2.98 speeds up pushes. The jump from 2.56 is a signal that Git 3.0 is close, and SHA-256 becomes the default there.";
@@ -24,6 +24,30 @@ describe("inventedClaims()", () => {
   it("finds loaded descriptions the source never uses", () => {
     expect(inventedClaims("It bypasses the proprietary driver", "It bypasses ROCm")).toEqual(["proprietary"]);
     expect(inventedClaims("A proprietary driver", "The driver is proprietary.")).toEqual([]);
+    expect(inventedClaims("The new npm typosquatting, and a critical security update", "A certificate fix")).toEqual(["typosquat", "critical"]);
+    expect(inventedClaims("A zero day rated critical", "Critical zero-day")).toEqual([]);
+  });
+});
+
+describe("overstated()", () => {
+  it("finds a figure given more strongly than the source gives it", () => {
+    const source = "About 9,100 malicious skills in total. One had more than 8,000 copies, a 500+ point thread, and limits go up to 2x.";
+    expect(overstated("Over 9,100 malicious skills", source)).toEqual(["“over 9,100”"]);
+    expect(overstated("Free users get 2x limits", source)).toEqual(["2 without “up to”"]);
+    expect(overstated("Over 8,000 copies of 9,100, over 500 points, up to 2x", source)).toEqual([]);
+  });
+});
+
+describe("repeats()", () => {
+  const stories = [{ title: "Over 8,000 malicious skills on skills.sh deliver Windows infostealers" }];
+  it("finds page lines that make no point of their own", () => {
+    const page = { editor_note: "Trusting markdown as code is a structural weakness. Audit your agent.", take: `${stories[0].title}.`, pull_quote: "Trusting markdown as code is a structural weakness." };
+    expect(repeats(page, stories).cut).toEqual(["take", "pull_quote"]);
+    const fresh = { editor_note: "Read the skills.sh report before you add anything.", take: "Directories that rank by installs reward whoever fakes installs.", pull_quote: "The agent runs whatever the file says." };
+    expect(repeats(fresh, stories)).toEqual({ problems: [], cut: [] });
+  });
+  it("asks for the name instead of the whole title", () => {
+    expect(repeats({ editor_note: `Read ${stories[0].title} before you install anything else today.` }, stories).problems).toHaveLength(1);
   });
 });
 
@@ -130,6 +154,14 @@ describe("factCheck()", () => {
     expect(brief.sections[0].stories[0].why_it_matters).toBe("");
     expect(refs(brief)).toEqual(["HN0", "HN1"]);
     expect(brief.editor_note).toBe("Read about Git.");
+  });
+
+  it("reads the lead story's paragraph too, and drops the paper's own name from the subject", async () => {
+    answers({ ...page, email_subject: "Dispatcher: Git 3.0 is close", stories: [git, bun] });
+    marks = [{ id: "HN0.deep_dive", unsupported: "in a week", rewrite: "Git 3.0 is close." }];
+    const brief = await factCheck(draft(), { ...ctx, expand: (b) => (b.sections[0].stories[0].deep_dive = "Git 3.0 lands in a week.") });
+    expect(brief.sections[0].stories[0].deep_dive).toBe("Git 3.0 is close.");
+    expect(brief.email_subject).toBe("Git 3.0 is close");
   });
 
   it("only talks about stories that are in the paper", async () => {

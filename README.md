@@ -17,7 +17,7 @@ Editorial voice. Career-grounded curation. A handful of stories out of about a h
 [![Sentry](https://img.shields.io/badge/Sentry-observability-362D59?logo=sentry&logoColor=white&style=flat-square)](https://sentry.io)
 [![PostHog](https://img.shields.io/badge/PostHog-analytics-1D4AFF?logo=posthog&logoColor=white&style=flat-square)](https://posthog.com)
 [![Expo](https://img.shields.io/badge/Expo-mobile-000020?logo=expo&logoColor=white&style=flat-square)](https://expo.dev)
-[![Tests](https://img.shields.io/badge/tests-125%20passing-3FB950?logo=vitest&logoColor=white&style=flat-square)](server/tests)
+[![Tests](https://img.shields.io/badge/tests-137%20passing-3FB950?logo=vitest&logoColor=white&style=flat-square)](server/tests)
 [![CI](https://github.com/pauti04/dispatch/actions/workflows/ci.yml/badge.svg)](https://github.com/pauti04/dispatch/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE)
 
@@ -93,7 +93,7 @@ Dispatch is a solo-built end-to-end product. The wedge:
 | Frontend routes | 32 | `client/src/App.jsx` |
 | HTTP endpoints | 60+ | `server/server.js`, `server/routes/` |
 | Database migrations | 19 | `server/migrations/` |
-| Tests | 125 (101 unit, 24 on a real Postgres) | `server/tests/` |
+| Tests | 137 (113 unit, 24 on a real Postgres) | `server/tests/` |
 | Models | 3 kinds | Writer and judge, embeddings, speech. Public editions use `gemini-3.5-flash-lite` and `gemini-embedding-001`; the server defaults to `gpt-4o-mini`, `text-embedding-3-small`, and `gpt-4o-mini-tts` |
 | Writer prompt, before and after the pre-filter | 13,923 to 8,855 tokens (36% smaller) | counted with the `o200k_base` tokenizer on the pool for December 21, 2026, before article text was added to the prompt |
 | Initial JavaScript | 66 KB gzipped | `npm run build` in `client/` |
@@ -235,6 +235,8 @@ The day's stories are ranked against the reader's beats with `text-embedding-3-s
 ### The stack check uses no model
 
 [`stack.js`](client/src/lib/stack.js) reads a list, a `package.json`, a `composer.json`, or a lockfile, and looks each version up in endoflife.date, OSV.dev, npm, PyPI, and Packagist from the reader's own browser. It turns 41 advisories against one package into one line, "Upgrade Next.js 15.2.0 to 15.5.31", and looks up the target too, so a fix with a hole of its own is not the advice. Whatever it could not check, it lists as not checked.
+
+[`upgrade-order.js`](client/src/lib/upgrade-order.js) then works out how the upgrades fit together. Tools publish which versions of each other they support: Laravel 12 takes PHP 8.2 to 8.5, and Laravel 13 needs 8.3 or newer. So for Laravel 12 on PHP 8.2 it says PHP 8.5, not the newer 8.6, and puts PHP ahead of Laravel 13. [`check-upgrade-order.js`](scripts/check-upgrade-order.js) tests that by following the advice on random stacks built from the real support tables, in every order it allows. Over 1,200 stacks that work today, none of the 2,938 steps broke a pair of tools that worked. The earlier version, which judged each tool alone, broke one in 40% of its steps.
 
 ### Cross-source deduplication
 

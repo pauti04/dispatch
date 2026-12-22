@@ -18,7 +18,7 @@ No internet, or the model is down? `/today`, `/archive`, and `/demo` still work 
 | 2:30 | **Read today's edition now** | "This one is mine: stored, searchable, and tomorrow's will know what I read today." Save a story. Press **Listen**. |
 | 3:30 | `/api/outbox` | "This is what lands in the inbox at 8 a.m." |
 | 4:00 | Sign in as `editor@dispatch.test`, open `/admin`, **Brief scores** | "I don't take the model's word for it. Every claim is checked against the article, quotes must match the original thread, and a second pass scores each brief." |
-| 4:30 | `/stack`, **Try an example** | "This one has no model in it. You list what you run, and it tells you what needs an upgrade, by when, with the records behind it." |
+| 4:30 | `/stack`, **Try an example** | "This one has no model in it. You list what you run, and it tells you what needs an upgrade, by when, and what goes first. Laravel 12 doesn't support PHP 8.6 yet, so it says 8.5." |
 | 5:00 | The style-example story below | |
 
 ## The story worth telling
