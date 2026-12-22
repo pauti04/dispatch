@@ -8,7 +8,7 @@ const ENTRIES = [
     items: [
       "A new look: newsprint, a blackletter nameplate, and a front page set in ruled columns.",
       "The public edition is now a dated series with an archive, one version per role, and a page per day. It used to be a single sample from May shown as today's.",
-      "The stack check: list the tools and versions you run, and see which need an upgrade, by when, and why.",
+      "The stack check: list the tools and versions you run, and see which need an upgrade, by when, why, and which goes first.",
       "The editor opens every article before writing about it. A second pass compares each claim with the article and drops what isn't there.",
       "Stories can say what to do. There is no minimum number of stories, so a quiet day gets a short edition.",
       "Every draft is checked in code against the voice rules, and sent back once if it fails.",

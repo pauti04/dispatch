@@ -1,7 +1,10 @@
 // Checks the exact tools and versions a team runs against public records, and boils what it finds
-// down to one instruction per tool. Support dates come from endoflife.date, security records from
+// down to one instruction per tool, in an order that works. Support dates come from endoflife.date, security records from
 // OSV.dev, published and retired packages from npm, PyPI and Packagist. It runs in the reader's
 // browser, with no server and no language model: every statement is a record or arithmetic on one.
+
+import { arrange } from "./upgrade-order.js";
+import { compareVersions, supportRange } from "./versions.js";
 
 const EOL = "https://endoflife.date/api/v1";
 const OSV = "https://api.osv.dev/v1/query";
@@ -97,20 +100,6 @@ export const formatStack = (tools) =>
 
 /* ─── Versions ─────────────────────────────────────────────── */
 
-export function compareVersions(a, b) {
-  const split = (v) => {
-    const [main, pre] = String(v).split(/-(.*)/s);
-    return { parts: main.split(".").map((n) => parseInt(n, 10) || 0), pre };
-  };
-  const x = split(a);
-  const y = split(b);
-  for (let i = 0; i < Math.max(x.parts.length, y.parts.length); i++) {
-    const diff = (x.parts[i] || 0) - (y.parts[i] || 0);
-    if (diff) return diff;
-  }
-  return Boolean(y.pre) - Boolean(x.pre);
-}
-
 const isExact = (tool) => tool.version.split(".").length >= 3 || (tool.ecosystem === "PyPI" && tool.version.includes("."));
 
 const releaseFor = (releases, version) =>
@@ -169,6 +158,30 @@ function dedupe(advisories) {
 const retirement = (note) =>
   note ? `Its maintainers have retired this version: “${note.length > 160 ? `${note.slice(0, 160)}…` : note}”` : "";
 
+/** What a package asks for, by the id of the tool it asks it of. */
+const stated = (ranges) => Object.fromEntries(Object.entries(ranges).map(([on, range]) => [on, { range, says: readable(range) }]));
+/** A range without its pre-releases, lower bound first. */
+const readable = (range) =>
+  range
+    .split("||")
+    .filter((option, _, all) => all.length === 1 || !/\d-[a-z]/i.test(option))
+    .map((option) => (option.includes(",") ? option.split(",").map((p) => p.trim()).sort((a, b) => b.startsWith(">") - a.startsWith(">")).join(", ") : option.trim()))
+    .join(" or ");
+const prefixed = (peers) => Object.fromEntries(Object.entries(peers || {}).map(([name, range]) => [`npm:${name}`, range]));
+
+// endoflife.date's support tables, by the product each one is about.
+const TABLES = { php: "php", python: "python", kubernetes: "kubernetes", k8s: "kubernetes", laravel: "laravel", django: "django", springboot: "spring-boot", istio: "istio" };
+
+function tableNeeds(release, version) {
+  const needs = {};
+  for (const [field, cell] of Object.entries(release?.custom || {})) {
+    const on = TABLES[field.match(/^supported(\w+?)Versions?$/i)?.[1].toLowerCase()];
+    const range = on && cell && supportRange(cell, version);
+    if (range) needs[on] = { range, says: String(cell).replace(/\s*\(.*\)/, "") };
+  }
+  return needs;
+}
+
 function openRecords(fetchImpl) {
   const json = async (url, init) => {
     const res = await fetchImpl(url, { ...init, signal: AbortSignal.timeout(15_000) });
@@ -204,11 +217,13 @@ function openRecords(fetchImpl) {
     async published(pkg, version) {
       if (pkg.ecosystem === "npm") {
         const release = await json(`${NPM}/${pkg.name.replace("/", "%2F")}/${version}`);
-        return release && { retired: retirement(typeof release.deprecated === "string" && release.deprecated) };
+        const asked = { ...prefixed(release?.peerDependencies), ...(release?.engines?.node && { nodejs: release.engines.node }) };
+        return release && { retired: retirement(typeof release.deprecated === "string" && release.deprecated), needs: stated(asked) };
       }
       if (pkg.ecosystem === "PyPI") {
         const release = await json(`${PYPI}/${pkg.name}/${version}/json`);
-        return release && { retired: retirement(release.info.yanked && (release.info.yanked_reason || "withdrawn from PyPI")) };
+        const { yanked, yanked_reason, requires_python } = release?.info || {};
+        return release && { retired: retirement(yanked && (yanked_reason || "withdrawn from PyPI")), needs: stated(requires_python ? { python: requires_python } : {}) };
       }
       if (pkg.ecosystem === "Packagist") {
         const [vendor] = pkg.name.split("/");
@@ -240,11 +255,17 @@ function severityLine(advisories) {
   return `${advisories.length} known security issues affect it${rated ? `, ${rated}` : ""}.`;
 }
 
-/** The release to move to: newest supported, preferring long-term releases where a project has them. */
-function newestSupported(releases, current) {
-  const live = releases.filter((r) => r.isMaintained && !r.isEol);
-  const best = live.find((r) => r.isLts) || live[0];
-  return best && best !== current ? best : null;
+/** The releases worth moving up to: newest first, with long-term ones ahead where a project has them. */
+function supportedReleases(releases, current) {
+  const newer = releases.slice(0, releases.indexOf(current)).filter((r) => r.isMaintained && !r.isEol && compareVersions(r.name, current.name) >= 0);
+  return [...newer.filter((r) => r.isLts), ...newer.filter((r) => !r.isLts)];
+}
+
+/** Where a release stands: days of support left, and whether it has ended or is about to. */
+function standing(release, today) {
+  const daysLeft = release?.eolFrom ? Math.round((Date.parse(release.eolFrom) - Date.parse(today)) / DAY) : null;
+  const ended = Boolean(release?.isEol) || (daysLeft !== null && daysLeft < 0);
+  return { daysLeft, ended, ending: !ended && daysLeft !== null && daysLeft <= SOON_DAYS };
 }
 
 const newestFix = (advisories) => advisories.map((a) => a.fixed).filter(Boolean).sort(compareVersions).at(-1);
@@ -253,32 +274,31 @@ const newestFix = (advisories) => advisories.map((a) => a.fixed).filter(Boolean)
  * The version that clears the most known issues: the newest patch of the same line if that is
  * enough. It is looked up as well, so a fix that has a hole of its own is never the advice.
  */
-async function findUpgrade({ pkg, advisories, latest, records }) {
-  let version = newestFix(advisories);
-  if (!version) return null;
-  if (latest && compareVersions(latest, version) >= 0) version = latest;
+async function findUpgrade({ pkg, advisories, product, records }) {
+  const newestPatch = (version) => {
+    const latest = product && releaseFor(product.releases, version)?.latest?.name;
+    return latest && compareVersions(latest, version) > 0 ? latest : version;
+  };
+  let fix = newestFix(advisories);
+  if (!fix) return null;
   for (let step = 0; ; step++) {
+    const version = newestPatch(fix);
     const left = await records.advisories(pkg, version);
-    const next = newestFix(left);
-    if (!next || step === 3) return { version, left: left.length };
-    version = next;
+    fix = newestFix(left);
+    if (!fix || step === 3) return { version, left: left.length };
   }
 }
 
 const PAGES = { npm: "https://www.npmjs.com/package/", PyPI: "https://pypi.org/project/", Packagist: "https://packagist.org/packages/" };
 
 /**
- * Turns the records for one tool into { when: "now" | "soon" | "fine", do, why[], by, links[] }.
+ * Turns the records for one tool into { when: "now" | "soon" | "fine", do, why[], by, after, links[] }.
  * Known serious holes and ended support come first; dates inside six months come next.
  */
-export function judge({ tool, product, release, pkg, advisories, upgrade, retired = "" }, today) {
-  const label = product?.label || pkg?.name || tool.name;
+export function judge({ tool, label, product, release, pkg, advisories, upgrade, retired, successor, forced, stuck, outgrown, notes, after }, today) {
   const why = [];
   const links = [];
-  const daysLeft = release?.eolFrom ? Math.round((Date.parse(release.eolFrom) - Date.parse(today)) / DAY) : null;
-  const ended = Boolean(release?.isEol) || (daysLeft !== null && daysLeft < 0);
-  const ending = !ended && daysLeft !== null && daysLeft <= SOON_DAYS;
-  const successor = release && newestSupported(product.releases, release);
+  const { daysLeft, ended, ending } = standing(release, today);
   const latest = release?.latest;
   const found = advisories || [];
   const severe = found.filter((a) => SEVERE.includes(a.severity)).length;
@@ -296,11 +316,13 @@ export function judge({ tool, product, release, pkg, advisories, upgrade, retire
   if (ended || ending) {
     const date = release.eolFrom ? ` ${longDate(release.eolFrom)}` : "";
     const line = `Support for ${release.name} ${ended ? "ended" : "ends"}${date}.`;
-    if (!act) act = successor ? `Move ${label} ${release.name} to ${successor.name}` : `Plan a replacement for ${label} ${release.name}`;
+    if (!act) act = successor && !stuck ? `Move ${label} ${release.name} to ${successor.name}` : `Plan a ${stuck ? "way off" : "replacement for"} ${label} ${release.name}`;
     const covered = upgrade && successor && upgrade.version.startsWith(`${successor.name}.`);
     why.push(upgrade && successor && !covered ? `${line} Plan the move to ${successor.name} next.` : line);
     if (ending && !found.length) by = release.eolFrom;
   }
+  if (outgrown && !act) act = `Plan a way off ${label} ${release?.name || tool.version}`;
+  if (forced && !act) act = `Move ${label} ${release.name} to ${successor.name}`;
   if (retired && !upgrade) {
     act ||= `Replace ${label} ${tool.version}`;
     why.push(retired);
@@ -314,6 +336,7 @@ export function judge({ tool, product, release, pkg, advisories, upgrade, retire
     if (release?.eolFrom) why.push(`Supported until ${longDate(release.eolFrom)}.`);
     if (advisories) why.push("No known security issues.");
   }
+  why.push(...notes);
   // Say what was not looked at, so silence never passes for a clean bill of health.
   if (!advisories) why.push(pkg ? "Give the full version, like 1.2.3, to check for security issues." : "We can't check this one for security issues.");
 
@@ -322,12 +345,12 @@ export function judge({ tool, product, release, pkg, advisories, upgrade, retire
   if (release) links.push({ text: "Support dates", href: product.links.html });
   if (retired && !upgrade) links.push({ text: "Package page", href: PAGES[pkg.ecosystem] + pkg.name });
 
-  return { when: severe || ended || (by && daysLeft <= NOW_DAYS) ? "now" : act ? "soon" : "fine", label, version: tool.version, do: act, why, by, links, severe };
+  return { when: severe || ended || (by && daysLeft <= NOW_DAYS) ? "now" : act ? "soon" : "fine", label, version: tool.version, do: act, why, by, after, links, severe };
 }
 
 const HINT = "Not one we recognise. Write npm packages as name@1.2.3 and Python ones as name==1.2.3.";
 
-async function checkTool(tool, records, today) {
+async function lookUp(tool, records, today) {
   const product = await records.identify(tool);
   const release = product && releaseFor(product.releases, tool.version);
   const packages = (product?.identifiers || []).filter((i) => i.type === "purl").map((i) => packageOf(i.id)).filter(Boolean);
@@ -344,29 +367,91 @@ async function checkTool(tool, records, today) {
   if (!entry && !release) return { unknown: product ? `We couldn't match ${tool.version} to a release of ${product.label}.` : "Give the full version, like 1.2.3." };
 
   const advisories = entry && (await records.advisories(pkg, tool.version));
-  const upgrade = advisories?.length ? await findUpgrade({ pkg, advisories, latest: release?.latest?.name, records }) : null;
-  return judge({ tool, product, release, pkg, advisories, upgrade, retired: entry?.retired }, today);
+  const upgrade = advisories?.length ? await findUpgrade({ pkg, advisories, product, records }) : null;
+  const { ended, ending } = standing(release, today);
+  const successor = (ended || ending) && supportedReleases(product.releases, release)[0];
+  const covered = !successor || upgrade?.version.startsWith(`${successor.name}.`);
+  const goal = (covered ? upgrade?.version : successor.latest?.name) || null;
+  // "node 22" means some 22, so give it the benefit of the newest one.
+  const at = isExact(tool) ? tool.version : release?.latest?.name || tool.version;
+  const facts = {
+    tool, at, product, release, pkg, advisories, upgrade, successor, goal,
+    label: product?.label || pkg?.name || tool.name,
+    name: release?.name || tool.version,
+    goalName: covered ? upgrade?.version : successor.name,
+    nextName: upgrade?.version || successor?.name,
+    immediate: covered || !upgrade, // the instruction already goes all the way
+    ids: [product?.name, pkg && `${pkg.ecosystem}:${pkg.name}`].filter(Boolean),
+    retired: entry?.retired || "",
+    here: { ...entry?.needs, ...tableNeeds(release, at) },
+    notes: [],
+    after: [],
+  };
+  facts.there = goal ? await needsAt(facts, goal, records) : facts.here;
+  facts.next = facts.immediate ? facts.there : await needsAt(facts, upgrade.version, records);
+  return facts;
 }
 
-/** Checks every tool. `unknown` lists what couldn't be identified; `failed`, records that didn't load. */
+/** What a tool will need of the others once it is at this version. */
+async function needsAt({ product, pkg }, version, records) {
+  const entry = ["npm", "PyPI"].includes(pkg?.ecosystem) && (await records.published(pkg, version));
+  return { ...entry?.needs, ...tableNeeds(product && releaseFor(product.releases, version), version) };
+}
+
+/** The same list, with whatever has to move first ahead of what is waiting for it. */
+function inOrder(items) {
+  const placed = new Set();
+  const place = (item, path) => {
+    if (path.includes(item)) return;
+    for (const first of items.filter((i) => item.after.includes(i.label))) place(first, [...path, item]);
+    placed.add(item);
+  };
+  for (const item of items) place(item, []);
+  return [...placed];
+}
+
+/**
+ * Checks every tool, then how they fit together. `unknown` lists what couldn't be identified,
+ * `failed` records that didn't load, and `compared` the pairs whose versions were compared.
+ */
 export async function checkStack(tools, { fetch: fetchImpl = (...args) => fetch(...args), today = new Date().toISOString().slice(0, 10) } = {}) {
   const records = openRecords(fetchImpl);
-  const result = { now: [], soon: [], fine: [], unknown: [], failed: [] };
+  const result = { now: [], soon: [], fine: [], unknown: [], failed: [], compared: [] };
   const queue = tools.slice(0, MAX_TOOLS);
+  const found = [];
   const work = async () => {
     for (let tool = queue.shift(); tool; tool = queue.shift()) {
       try {
-        const item = await checkTool(tool, records, today);
-        if (item.unknown) result.unknown.push({ ...tool, reason: item.unknown });
-        else result[item.when].push(item);
+        const facts = await lookUp(tool, records, today);
+        if (facts.unknown) result.unknown.push({ ...tool, reason: facts.unknown });
+        else found.push(facts);
       } catch (err) {
         result.failed.push({ ...tool, reason: err.message });
       }
     }
   };
   await Promise.all(Array.from({ length: AT_ONCE }, work));
+  result.compared = await arrange(found, {
+    // Only a move to another release line can be changed; a security fix is where it is.
+    lines: (f) =>
+      f.release && !(f.upgrade && f.immediate)
+        ? supportedReleases(f.product.releases, f.release).map((r) => ({ name: r.name, version: r.latest?.name || r.name, release: r }))
+        : [],
+    needsAt: (f, version) => needsAt(f, version, records),
+  });
+  const items = found.map((f) => judge(f, today));
+  const hurry = (item) => {
+    for (const first of items.filter((i) => item.after.includes(i.label) && i.when === "soon")) {
+      first.when = "now";
+      hurry(first);
+    }
+  };
+  for (const item of items) if (item.when === "now") hurry(item);
+  for (const item of items) result[item.when].push(item);
   result.now.sort((a, b) => b.severe - a.severe || a.label.localeCompare(b.label));
   result.soon.sort((a, b) => (a.by || "9999").localeCompare(b.by || "9999") || a.label.localeCompare(b.label));
+  result.now = inOrder(result.now);
+  result.soon = inOrder(result.soon);
   for (const list of [result.fine, result.unknown, result.failed]) {
     list.sort((a, b) => (a.label || a.name).localeCompare(b.label || b.name));
   }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { checkStack, compareVersions, formatStack, parseStack } from "../../client/src/lib/stack.js";
+import { checkStack, formatStack, parseStack } from "../../client/src/lib/stack.js";
+import { compareVersions, satisfies, supportRange } from "../../client/src/lib/versions.js";
 
 const today = "2026-12-21";
 const line = (name, eolFrom, latest, extra = {}) => ({ name, eolFrom, isEol: eolFrom < today, isMaintained: eolFrom >= today, isLts: false, latest: { name: latest, date: "2026-12-15", link: `https://notes.test/${latest}` }, ...extra });
@@ -8,6 +9,17 @@ const PRODUCTS = [
   product("nextjs", "Next.js", ["pkg:npm/next"], [line("16", "2027-10-22", "16.5.3"), line("15", "2027-01-31", "15.5.31")]),
   product("angular", "Angular", ["pkg:npm/%40angular/core"], [line("21", "2027-11-01", "21.3.1"), line("17", "2025-05-15", "17.3.12")]),
   product("postgresql", "PostgreSQL", [], [line("19", "2031-11-19", "19.0"), line("15", "2027-11-11", "15.20")], ["postgres"]),
+  product("php", "PHP", [], [line("8.6", "2030-12-31", "8.6.1"), line("8.5", "2029-12-31", "8.5.14"), line("8.3", "2027-12-31", "8.3.38"), line("8.2", "2026-12-31", "8.2.37"), line("8.1", "2025-12-31", "8.1.34")]),
+  product("laravel", "Laravel", ["pkg:composer/laravel/framework"], [
+    line("13", "2028-03-17", "13.48.0", { custom: { supportedPhpVersions: "8.3 - 8.6" } }),
+    line("12", "2027-02-24", "12.77.0", { custom: { supportedPhpVersions: "8.2 - 8.5" } }),
+    line("10", "2025-02-04", "10.50.0", { custom: { supportedPhpVersions: "8.1 - 8.3" } }),
+  ]),
+  product("livewire", "Livewire", ["pkg:composer/livewire/livewire"], [
+    line("4", "2028-01-01", "4.2.0", { custom: { supportedPhpVersions: "8.1 - 8.6", supportedLaravelVersions: "10 - 13" } }),
+    line("2", "2023-08-20", "2.12.8", { custom: { supportedPhpVersions: "7.2.5 - 8.2", supportedLaravelVersions: "7 - 10" } }),
+  ]),
+  product("magento", "Magento", [], [line("2.4.6", "2028-01-01", "2.4.6", { custom: { supportedPhpVersions: "8.1, 8.2" } })]),
   product("nodejs", "Node.js", ["pkg:docker/library/node"], [line("27", "2028-06-01", "27.0.0"), line("26", "2029-04-30", "26.15.1", { isLts: true }), line("22", "2027-04-30", "22.24.0", { isLts: true })], ["node"]),
 ];
 const PACKAGIST = { "laravel/framework": { abandoned: false }, "laravel/airlock": { abandoned: "laravel/sanctum" } };
@@ -19,7 +31,7 @@ const vuln = (id, severity, name, ...ranges) => ({
 const fixed = (v) => ({ fixed: v });
 
 /** Public records with these security issues, by "name@version". Every version is published unless listed. */
-function records({ issues = {}, unpublished = [], retired = {}, down = [] } = {}) {
+function records({ issues = {}, unpublished = [], retired = {}, asks = {}, down = [] } = {}) {
   return async (url, init) => {
     const { hostname, pathname } = new URL(url);
     const json = (data, status = 200) => new Response(JSON.stringify(data), { status });
@@ -31,7 +43,7 @@ function records({ issues = {}, unpublished = [], retired = {}, down = [] } = {}
     if (hostname === "packagist.org") return json({ packages: PACKAGIST });
     if (hostname === "registry.npmjs.org") {
       const key = decodeURIComponent(pathname.slice(1)).replace(/\/([^/]+)$/, "@$1");
-      return unpublished.includes(key) ? json("not found", 404) : json({ deprecated: retired[key] });
+      return unpublished.includes(key) ? json("not found", 404) : json({ deprecated: retired[key], ...asks[key] });
     }
     if (pathname.endsWith("/products/")) return json({ result: PRODUCTS });
     if (pathname.endsWith("/purl/")) return json({ result: PRODUCTS.flatMap((p) => p.identifiers.map(({ id }) => ({ identifier: id, product: { name: p.name } }))) });
@@ -72,6 +84,33 @@ describe("parseStack()", () => {
   it("survives a round trip through a shared link", () => {
     const { tools } = parseStack(JSON.stringify({ engines: { node: "22" }, dependencies: { redis: "4.6.0", "@angular/core": "17.0.1" } }));
     expect(parseStack(formatStack(tools)).tools.map((t) => [t.name, t.version, t.ecosystem])).toEqual([["nodejs", "22", undefined], ["redis", "4.6.0", "npm"], ["@angular/core", "17.0.1", "npm"]]);
+  });
+});
+
+describe("satisfies()", () => {
+  it("reads the ranges npm, Composer and PyPI use", () => {
+    const fits = (range) => ["8.2.0", "8.3.5", "9.0.0"].filter((v) => satisfies(v, range));
+    expect(fits("^8.2")).toEqual(["8.2.0", "8.3.5"]);
+    expect(fits("~8.2.0")).toEqual(["8.2.0"]);
+    expect(fits(">= 8.3")).toEqual(["8.3.5", "9.0.0"]);
+    expect(fits(">=8.2,<8.3 || ^9")).toEqual(["8.2.0", "9.0.0"]);
+    expect(fits("8.2 - 8.3")).toEqual(["8.2.0", "8.3.5"]);
+    expect(fits("8.x")).toEqual(["8.2.0", "8.3.5"]);
+    expect(fits(">8.2, !=9.0")).toEqual(["8.3.5"]);
+    expect(satisfies("0.3.0", "^0.2.1")).toBe(false);
+    expect(satisfies("1.0.0", "whatever")).toBe(true);
+  });
+});
+
+describe("supportRange()", () => {
+  it("reads the cells of a support table, and gives up on prose", () => {
+    expect(["8.2-8.5", "8.3+", "17, 21 or 25", ">=7.2.5, <8.7", "v18+"].map((cell) => supportRange(cell, "1"))).toEqual([">=8.2 <=8.5", ">=8.3", "17 || 21 || 25", ">=7.2.5, <8.7", ">=18"]);
+    expect(["N/A", "7.1+ (not 8)", ""].map((cell) => supportRange(cell, "1"))).toEqual([null, null, null]);
+  });
+
+  it("knows support that came with a later patch", () => {
+    const cell = "3.10 - 3.14 (added in 5.2.8)";
+    expect(["5.2.3", "5.2.9"].map((v) => satisfies("3.14.1", supportRange(cell, v)))).toEqual([false, true]);
   });
 });
 
@@ -147,5 +186,41 @@ describe("checkStack()", () => {
     const php = await check(JSON.stringify({ require: { "laravel/airlock": "^1.0", "acme/secret": "^1.0" } }));
     expect(php.soon[0].why).toContain("Its maintainers have abandoned it and suggest laravel/sanctum.");
     expect(php.unknown[0].name).toBe("acme/secret");
+  });
+});
+
+describe("what goes first", () => {
+  const steps = (r) => [...r.now, ...r.soon].map((i) => i.do);
+
+  it("stops at the newest version everything supports", async () => {
+    const r = await check("php 8.2\nlaravel 12");
+    expect(steps(r)).toEqual(["Move PHP 8.2 to 8.5", "Move Laravel 12 to 13"]);
+    expect(r.now[0].why.join(" ")).toContain("Laravel 12 supports PHP 8.2 - 8.5, so 8.6 has to wait.");
+    expect(r.soon[0].after).toEqual(["PHP"]);
+    expect(r.compared).toEqual([{ label: "PHP", users: ["Laravel"] }]);
+  });
+
+  it("orders a chain of three", async () => {
+    const r = await check("laravel 10\nphp 8.1\nlivewire 2");
+    expect(steps(r)).toEqual(["Move Livewire 2 to 4", "Move PHP 8.1 to 8.3", "Move Laravel 10 to 13"]);
+    expect(r.now.map((i) => i.after)).toEqual([[], ["Livewire"], ["Livewire", "PHP"]]);
+  });
+
+  it("names the tool in the way when no version fits", async () => {
+    const r = await check("php 8.2\nmagento 2.4.6");
+    expect(steps(r)).toEqual(["Plan a way off Magento 2.4.6", "Plan a way off PHP 8.2"]);
+  });
+
+  it("reads what npm packages ask for, and asks for a move nothing else would", async () => {
+    const asks = { "next@16.5.3": { engines: { node: ">=27" } } };
+    const r = await check("node 26\nnext@16.5.3", { asks });
+    expect(steps(r)).toEqual(["Move Node.js 26 to 27"]);
+    expect(r.soon[0].why.join(" ")).toContain("Next.js 16 needs Node.js >=27.");
+    expect(steps(await check("node 27\nnext@16.5.3", { asks }))).toEqual([]);
+  });
+
+  it("never suggests going back to an older long-term release", async () => {
+    const r = await check("node 27");
+    expect(steps(r)).toEqual([]);
   });
 });

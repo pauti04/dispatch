@@ -8,12 +8,13 @@ import { checkStack, formatStack, longDate, MAX_TOOLS, parseStack } from "../lib
 
 const EXAMPLE = `next@15.2.0
 node 22
+php 8.2
+laravel 12.10.0
 postgres 15.3
-kubernetes 1.35
-Django==4.2.1
-react@19.1.0`;
+kubernetes 1.35`;
 
 const count = (n, noun) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+const listed = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]);
 
 function Item({ item, label }) {
   return (
@@ -21,6 +22,7 @@ function Item({ item, label }) {
       <p className="story-label">
         {label}
         {item.by && <span className="story-tone"> · by {longDate(item.by)}</span>}
+        {item.after.length > 0 && <span className="story-tone"> · after {listed(item.after)}</span>}
       </p>
       <h3 className="story-title">{item.do}</h3>
       <div className="story-body">
@@ -47,7 +49,7 @@ function Quiet({ title, children }) {
 }
 
 function Results({ result, checked, onCopy, copied }) {
-  const { now, soon, fine, unknown, failed } = result;
+  const { now, soon, fine, unknown, failed, compared } = result;
   const todo = now.length + soon.length;
   const answered = todo + fine.length;
   if (!answered && failed.length) {
@@ -117,7 +119,9 @@ function Results({ result, checked, onCopy, copied }) {
       )}
 
       <p className="mt-10 font-serif-body text-muted text-sm leading-relaxed">
-        {todo > 1 && "Each tool was checked on its own, so make sure the new versions work together before you move, and in which order. "}
+        {compared.length > 0 &&
+          `We compared the versions these say they support: ${compared.map((c) => `${c.label} with ${c.users.length > 4 ? `${c.users.length} others` : listed(c.users)}`).join("; ")}. `}
+        {todo > 1 && `${compared.length ? "Anything else" : "Each tool"} was checked on its own, so make sure the new versions work together before you move. `}
         {checked.isRange && "This file gives version ranges, so each package was checked at the lowest version it allows; use the lockfile for what is installed. "}
         {checked.tools.length > MAX_TOOLS && `Only the first ${MAX_TOOLS} were checked. `}
         This covers the tools you list, not the packages they pull in. An issue may not affect the way you use a tool, and a
@@ -196,7 +200,7 @@ export default function Stack() {
     <>
       <PageMeta
         title="The stack check"
-        description="Paste the tools and versions you run. See which ones have known security issues or are about to lose support, and the one thing to do about each."
+        description="Paste the tools and versions you run. See which ones have known security issues or are about to lose support, the one thing to do about each, and which goes first."
       />
       <Masthead subscript="The stack check" />
       <main id="main" tabIndex={-1} className="max-w-5xl mx-auto px-6 pt-8 pb-12">
@@ -206,7 +210,7 @@ export default function Stack() {
           </h2>
           <p className="font-serif-body text-ink-dim text-lg leading-relaxed mb-5">
             List your tools and versions, or paste a package.json or composer.json. You get one
-            instruction for each tool that needs one, with the records behind it.
+            instruction for each tool that needs one, in an order that works, with the records behind it.
           </p>
           <form
             className="no-print"

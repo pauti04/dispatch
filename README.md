@@ -70,7 +70,7 @@ Dispatch is a solo-built end-to-end product. The wedge:
 | **Career-grounded curation, not entertainment-grounded** | Stories carry a "why it matters" line tied to the reader's role, unless the fact check cuts it. The month's HN "Who is hiring" thread is background for the writer. |
 | **Voice over volume** | The brief picks a handful of stories out of about a hundred. *The Editor's Take* field makes the model commit to a position. The prompt carries 21 good and bad voice examples, and code checks each draft against the house rules. |
 | **Read first, then write** | Every article is opened before it is written about. A second pass compares each claim with the article, and code checks the quoted passage and the numbers. |
-| **Your versions, not just the news** | `/stack` takes the tools and versions you run and says which need an upgrade, by when, and why, from public records and with no language model. |
+| **Your versions, not just the news** | `/stack` takes the tools and versions you run and says which need an upgrade, by when, why, and which goes first, from public records and with no language model. |
 | **Less, on purpose** | No doomscroll. No infinite feed. No ads. Five minutes, one edition per weekday, then the product is over until tomorrow. |
 
 ---
