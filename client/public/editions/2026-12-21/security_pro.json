@@ -1,10 +1,10 @@
 {
   "headline": "Thousands of malicious agent skills hit developer registries as infostealer campaigns target local environments",
-  "email_subject": "Dispatch: Malicious agent skills and Git 3.0 horizon",
-  "editor_note": "Thousands of malicious agent skills deliver Windows infostealers right now. Keep your guard up and audit your dependencies before writing any more code today.",
+  "email_subject": "Malicious agent skills and Git 3.0 horizon",
+  "editor_note": "The malicious agent skills on skills.sh are the story to read today. Check what your own agent has installed before writing any more code.",
   "editor_pick": "HN17",
   "pull_quote": "A clean-room GPU runtime written in std-only Rust.",
-  "take": "AMDA runs unmodified CUDA binaries on AMD GPUs without ROCm, cutting out massive installations.",
+  "take": "",
   "featured_comment": null,
   "letters": [],
   "generated_at": "2026-12-22T03:19:41.489Z",

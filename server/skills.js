@@ -1,12 +1,11 @@
-import OpenAI from "openai";
 import dotenv from "dotenv";
+import { modelClient } from "./openai-utils.js";
 import { listRecentEditionsForUser } from "./db.js";
 
 dotenv.config();
 
-const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 const OPENAI_MODEL = process.env.OPENAI_MODEL || "gpt-4o-mini";
-const openai = new OpenAI({ apiKey: OPENAI_API_KEY || "missing-at-runtime" });
+const openai = modelClient({ maxRetries: 2 });
 
 const TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
 const cache = new Map(); // userId -> { at, value }

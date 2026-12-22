@@ -54,6 +54,18 @@ describe("publishing the public edition", () => {
     expect((await read("index.json")).editions[0].roles).toEqual(["software_engineer"]);
   });
 
+  it("keeps a day's other roles when only some are written again", async () => {
+    await publishEdition({ outDir, date: "2026-12-21", roles: ["software_engineer", "ml_engineer"] });
+    await publishEdition({ outDir, date: "2026-12-21", roles: ["software_engineer"] });
+    expect((await read("index.json")).editions[0].roles).toEqual(["software_engineer", "ml_engineer"]);
+  });
+
+  it("holds back a brief whose last read didn't run", async () => {
+    fakes.state.failWriter = (prompt) => prompt.includes("You are the last reader");
+    await expect(publishEdition({ outDir, date: "2026-12-21", roles: ["software_engineer"] })).rejects.toThrow("last read");
+    expect(await readdir(outDir)).toEqual([]);
+  });
+
   it("publishes nothing when the model or most sources are down", async () => {
     fakes.state.failWriter = true;
     await expect(publishEdition({ outDir, date: "2026-12-21" })).rejects.toThrow("not publishing");

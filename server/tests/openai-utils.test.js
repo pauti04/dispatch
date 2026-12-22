@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { withTimeout, callOpenAIWithRetry, TimeoutError } from "../openai-utils.js";
+import { withTimeout, callOpenAIWithRetry, modelClient, writerError, TimeoutError } from "../openai-utils.js";
 
 describe("withTimeout()", () => {
   it("resolves when the promise finishes within the budget", async () => {
@@ -66,6 +66,18 @@ describe("callOpenAIWithRetry()", () => {
     });
     await expect(callOpenAIWithRetry(fn, { endpoint: "test" })).rejects.toThrow("per day");
     expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads Gemini's errors, which come in a list, and asks only once", async () => {
+    const error = { code: 429, message: "Generate content requests per day limit exceeded on Free Tier.", status: "RESOURCE_EXHAUSTED" };
+    const fetched = vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json([{ error }], { status: 429 }));
+    const ask = () => modelClient().chat.completions.create({ model: "m", messages: [] });
+    const err = await callOpenAIWithRetry(ask, { endpoint: "test" }).catch((e) => e);
+    expect(err.message).toContain("per day");
+    expect(fetched).toHaveBeenCalledTimes(1);
+    expect(writerError(err)).toContain("starts again tomorrow");
+    expect(writerError(new Error("503"))).toContain("Try again in a minute");
+    fetched.mockRestore();
   });
 
   it("retries on rate-limit 429", async () => {

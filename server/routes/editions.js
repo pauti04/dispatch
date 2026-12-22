@@ -10,6 +10,7 @@ import {
   getOrCreateInviteForUser,
 } from "../db.js";
 import { readSessionCookie, verifyEditionViewToken, requireAuth } from "../auth.js";
+import { writerError } from "../openai-utils.js";
 import { sendForwardedEdition } from "../email.js";
 import { writeEditionNow } from "../cron.js";
 
@@ -49,7 +50,7 @@ router.post("/today", requireAuth, async (req, res) => {
     res.json({ slug: await writeEditionNow({ ...prefs, ...user }) });
   } catch (err) {
     console.error("write-now error:", err.message);
-    res.status(500).json({ error: "the editor couldn't finish today's edition; try again in a minute" });
+    res.status(500).json({ error: writerError(err) });
   }
 });
 

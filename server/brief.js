@@ -1,4 +1,3 @@
-import OpenAI from "openai";
 import dotenv from "dotenv";
 import {
   fetchHackerNewsTop,
@@ -14,7 +13,7 @@ import { prefilterPoolByBeats } from "./embeddings.js";
 import { logUsage } from "./usage.js";
 import { pickVariant } from "./variants.js";
 import { moderateClusters } from "./moderation.js";
-import { callOpenAIWithRetry, STREAM_CEILING_MS } from "./openai-utils.js";
+import { callOpenAIWithRetry, STREAM_CEILING_MS, modelClient } from "./openai-utils.js";
 import { checkBrief, dropCopiedLines, isRealComment } from "./brief-check.js";
 import { readArticles } from "./articles.js";
 import { factCheck, flaggedPassages, LEAD_ARTICLE_CHARS, unsourced } from "./fact-check.js";
@@ -23,13 +22,11 @@ const PREFILTER_TOPN = parseInt(process.env.BRIEF_PREFILTER_TOPN || "30", 10);
 
 dotenv.config();
 
-const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 const OPENAI_MODEL = process.env.OPENAI_MODEL || "gpt-4o-mini";
 const POOL_ARTICLE_CHARS = 40_000; // article text shared out across the pool
 const HYPE_VALUES = ["hyped", "skeptical", "experimental", "deep_dive"];
 
-// Allow import without OPENAI_API_KEY (CI test runs); the client only fails at actual call time.
-const openai = new OpenAI({ apiKey: OPENAI_API_KEY || "missing-at-runtime" });
+const openai = modelClient();
 
 /* ─── Pool assembly ────────────────────────────────────────── */
 

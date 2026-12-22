@@ -7,6 +7,7 @@
 // Streaming calls use AbortController directly (see brief.js generateBriefStream) — retries
 // mid-stream would corrupt the SSE protocol so we DO NOT retry there. Just fail cleanly.
 
+import OpenAI from "openai";
 import { captureError } from "./observability.js";
 
 const DEFAULT_TIMEOUT_MS = 15_000;
@@ -30,11 +31,19 @@ export function withTimeout(promise, ms = DEFAULT_TIMEOUT_MS) {
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
+/** No credit left, or a limit that resets tomorrow: no amount of retrying fixes it. */
+const outOfQuota = (err) => err.type === "insufficient_quota" || /per day/i.test(err.message);
+
+/** What to tell a reader whose edition couldn't be written. */
+export const writerError = (err) =>
+  outOfQuota(err)
+    ? "The editor has written all it can for today, and starts again tomorrow. Today's published edition is ready to read."
+    : "The editor couldn't finish this one. Try again in a minute.";
+
 function isTransient(err) {
   if (!err) return false;
   if (err instanceof TimeoutError) return true;
-  // A 429 that no amount of retrying fixes: no credit left, or a limit that resets tomorrow.
-  if (err.type === "insufficient_quota" || /per day/i.test(err.message)) return false;
+  if (outOfQuota(err)) return false;
   const status = err.status || err.code;
   if (status === "ECONNRESET" || status === "ETIMEDOUT" || status === "ENETDOWN") return true;
   // OpenAI SDK errors expose `.status` for HTTP code
@@ -42,6 +51,24 @@ function isTransient(err) {
   if (typeof status === "number" && status === 429) return true; // brief backoff helps with rate limits too
   return false;
 }
+
+/** Gemini puts its errors in a list. The library can't read that, and reports a daily limit as "429 (no body)". */
+async function readableErrors(url, init) {
+  const res = await fetch(url, init);
+  if (res.ok) return res;
+  let body = await res.text();
+  try {
+    const parsed = JSON.parse(body);
+    if (Array.isArray(parsed)) body = JSON.stringify(parsed[0]);
+  } catch {
+    // not JSON: pass it on as it is
+  }
+  return new Response(body, { status: res.status, statusText: res.statusText });
+}
+
+/** The model client. It doesn't retry unless told to, because callOpenAIWithRetry already does. */
+export const modelClient = (options) =>
+  new OpenAI({ apiKey: process.env.OPENAI_API_KEY || "missing-at-runtime", maxRetries: 0, fetch: readableErrors, ...options });
 
 let nextSlot = 0;
 

@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import rateLimit from "express-rate-limit";
 import { initObservability, captureError, flush as flushPosthog, Sentry } from "./observability.js";
 import { generateBrief, generateBriefStream } from "./brief.js";
+import { writerError } from "./openai-utils.js";
 import { scoreBriefAsync } from "./quality.js";
 import { renderEditionOG, renderStoryOG } from "./og.js";
 import { synthesizeBriefAudio } from "./tts.js";
@@ -205,7 +206,7 @@ app.post("/api/brief/stream", async (req, res) => {
   } catch (err) {
     if (closed) return;
     console.error("stream error:", err);
-    send("error", { message: "The editor couldn't finish this one. Try again in a minute." });
+    send("error", { message: writerError(err) });
   } finally {
     if (!closed) res.end();
   }

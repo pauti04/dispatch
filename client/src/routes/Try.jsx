@@ -172,10 +172,15 @@ function Compose() {
         <main id="main" tabIndex={-1} className="max-w-2xl mx-auto px-6 py-16 text-center">
           <p className="eyebrow mb-4">A problem at the press</p>
           <h2 className="font-display text-3xl text-ink mb-4">We couldn't compose the preview.</h2>
-          <p className="font-mono text-sm text-muted break-words mb-8">{error}</p>
-          <button className="btn-primary" onClick={() => setError(null)}>
-            Try again
-          </button>
+          <p className="text-lg text-muted break-words mb-8">{error}</p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <Link to="/today" className="btn-primary">
+              Read today's edition
+            </Link>
+            <button className="btn-ghost" onClick={() => setError(null)}>
+              Try again
+            </button>
+          </div>
         </main>
       </>
     );

@@ -17,7 +17,7 @@ Editorial voice. Career-grounded curation. A handful of stories out of about a h
 [![Sentry](https://img.shields.io/badge/Sentry-observability-362D59?logo=sentry&logoColor=white&style=flat-square)](https://sentry.io)
 [![PostHog](https://img.shields.io/badge/PostHog-analytics-1D4AFF?logo=posthog&logoColor=white&style=flat-square)](https://posthog.com)
 [![Expo](https://img.shields.io/badge/Expo-mobile-000020?logo=expo&logoColor=white&style=flat-square)](https://expo.dev)
-[![Tests](https://img.shields.io/badge/tests-137%20passing-3FB950?logo=vitest&logoColor=white&style=flat-square)](server/tests)
+[![Tests](https://img.shields.io/badge/tests-140%20passing-3FB950?logo=vitest&logoColor=white&style=flat-square)](server/tests)
 [![CI](https://github.com/pauti04/dispatch/actions/workflows/ci.yml/badge.svg)](https://github.com/pauti04/dispatch/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE)
 
@@ -93,7 +93,7 @@ Dispatch is a solo-built end-to-end product. The wedge:
 | Frontend routes | 32 | `client/src/App.jsx` |
 | HTTP endpoints | 60+ | `server/server.js`, `server/routes/` |
 | Database migrations | 19 | `server/migrations/` |
-| Tests | 137 (113 unit, 24 on a real Postgres) | `server/tests/` |
+| Tests | 140 (116 unit, 24 on a real Postgres) | `server/tests/` |
 | Models | 3 kinds | Writer and judge, embeddings, speech. Public editions use `gemini-3.5-flash-lite` and `gemini-embedding-001`; the server defaults to `gpt-4o-mini`, `text-embedding-3-small`, and `gpt-4o-mini-tts` |
 | Writer prompt, before and after the pre-filter | 13,923 to 8,855 tokens (36% smaller) | counted with the `o200k_base` tokenizer on the pool for December 21, 2026, before article text was added to the prompt |
 | Initial JavaScript | 66 KB gzipped | `npm run build` in `client/` |

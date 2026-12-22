@@ -2,13 +2,12 @@
 // beats + each cluster's primary title, cosine-rank, and keep only the top N most-relevant
 // clusters. On the 2026-12-21 pool that took the writer prompt from 13,923 tokens to 8,855.
 
-import OpenAI from "openai";
 import dotenv from "dotenv";
+import { modelClient } from "./openai-utils.js";
 import { logUsage } from "./usage.js";
 
 dotenv.config();
-// callOpenAIWithRetry already retries; the SDK's own retries would multiply against a per-minute quota.
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY || "missing-at-runtime", maxRetries: 0 });
+const openai = modelClient();
 const EMBED_MODEL = process.env.OPENAI_EMBED_MODEL || "text-embedding-3-small";
 
 // In-memory LRU caches so we don't re-embed the same beats / titles within a run or across

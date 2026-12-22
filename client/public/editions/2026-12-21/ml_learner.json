@@ -23,7 +23,7 @@
       "stories": [
         {
           "ref": "HN3",
-          "title": "Claude Sonnet 5.6 becomes default on free plan with 2x holiday limits",
+          "title": "Claude Sonnet 5.6 becomes default on free plan with up to 2x holiday limits",
           "tldr": "Anthropic launched Claude Opus 5.6 and Sonnet 5.6 with improved coding, spatial awareness, and stricter safeguards, making Sonnet 5.6 the new default on the Free plan.",
           "why_it_matters": "",
           "community_take": "Users note that increased safeguarding has made even Sonnet refuse queries that previous versions answered.",

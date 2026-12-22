@@ -86,6 +86,7 @@ export async function publishEdition({ outDir, date, roles = Object.keys(ROLE_DE
       depth: "standard",
       sourcePool: pool,
     });
+    if (brief.unread) throw new Error("the last read against the sources didn't run");
     const score = await scoreBriefAsync({ brief, variantId: brief.variant_id });
     return { role, brief: { ...brief, edition_date: date, model: process.env.OPENAI_MODEL || "gpt-4o-mini", score } };
   };
@@ -110,14 +111,16 @@ export async function publishEdition({ outDir, date, roles = Object.keys(ROLE_DE
   await mkdir(dir, { recursive: true });
   await Promise.all(written.map(({ role, brief }) => writeJson(join(dir, `${role}.json`), brief)));
 
-  const index = mergeEdition(await readIndex(outDir), {
+  const archive = await readIndex(outDir);
+  const earlier = archive.editions.find((e) => e.date === date)?.roles || [];
+  const index = mergeEdition(archive, {
     date,
     generated_at: lead.generated_at,
     headline: lead.headline,
     editor_note: lead.editor_note,
     story_count: lead.sections.reduce((n, s) => n + s.stories.length, 0),
     section_count: lead.sections.length,
-    roles: written.map((w) => w.role),
+    roles: Object.keys(ROLE_DEFAULTS).filter((r) => earlier.includes(r) || written.some((w) => w.role === r)),
   });
   await Promise.all([
     writeJson(join(outDir, "index.json"), index),

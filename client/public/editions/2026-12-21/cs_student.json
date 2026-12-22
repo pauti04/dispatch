@@ -1,10 +1,10 @@
 {
   "headline": "Malicious agent skills on skills.sh distribute Windows infostealers",
   "email_subject": "Skills.sh infostealers, Claude 5.6, and Git 2.98",
-  "editor_note": "About 9,100 malicious agent skills have taken over the skills.sh leaderboards to deliver a Windows infostealer. Read Malicious agent skills on skills.sh distribute Windows infostealers before installing any new third-party coding agent packages.",
+  "editor_note": "About 9,100 malicious agent skills have taken over the skills.sh leaderboards to deliver a Windows infostealer. Read that story before installing any new third-party coding agent packages.",
   "editor_pick": "HN17",
   "pull_quote": "",
-  "take": "In Malicious agent skills on skills.sh distribute Windows infostealers, the ease of publishing markdown execution scripts turns registry directories into ideal malware delivery channels.",
+  "take": "On skills.sh, the ease of publishing markdown execution scripts turns registry directories into ideal malware delivery channels.",
   "featured_comment": {
     "ref": "HN3",
     "text": "Using the previous generation of models, I was able to solve a notable open problem in mathematics. I studied math as an undergrad but pivoted away for software and never went to graduate school.",

@@ -3,13 +3,12 @@
 // number is too. A second, separate read marks words no source supports in the lines that carry no
 // evidence of their own. A story that can't be backed up doesn't run.
 
-import OpenAI from "openai";
 import dotenv from "dotenv";
-import { callOpenAIWithRetry } from "./openai-utils.js";
+import { callOpenAIWithRetry, modelClient } from "./openai-utils.js";
 import { logUsage } from "./usage.js";
 
 dotenv.config();
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY || "missing-at-runtime" });
+const openai = modelClient();
 const MODEL = process.env.OPENAI_MODEL || "gpt-4o-mini";
 
 const ARTICLE_CHARS = 7_000;
@@ -401,7 +400,7 @@ export async function proofread(brief, { articleOf, sourceOf, allSources, commen
     marked = JSON.parse(resp.choices[0].message.content).lines || [];
   } catch (err) {
     console.warn("proofread skipped:", err.message);
-    return brief;
+    return { ...brief, unread: true };
   }
 
   // Only act on words that really are in the line, so a confused answer can't remove a good one.
