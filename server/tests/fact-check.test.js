@@ -97,6 +97,15 @@ describe("factCheck()", () => {
     expect(brief.sections[0].stories[0].tldr).toBe(git.tldr);
   });
 
+  it("asks again when every reason in the draft came back empty", async () => {
+    const reasons = draft();
+    reasons.sections[0].stories[0].why_it_matters = "It affects your scripts.";
+    answers({ ...page, stories: [{ ...git, why_it_matters: "" }, bun] }, { ...page, stories: [git, bun] });
+    const brief = await factCheck(reasons, ctx);
+    expect(fakes.state.prompts[1]).toContain("every why_it_matters is empty");
+    expect(brief.sections[0].stories[0].why_it_matters).toBe(git.why_it_matters);
+  });
+
   it("cuts what still can't be backed up, and moves the pick to a story that can", async () => {
     answers({ headline: "Git is 90% faster", stories: [{ ...git, evidence: "Git is much faster than it was before" }, { ...bun, why_it_matters: "It saves 12 hours." }] });
     const brief = await factCheck(draft(), ctx);

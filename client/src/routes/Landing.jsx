@@ -20,7 +20,7 @@ function HowItWorks() {
     },
     {
       title: "Career-grounded, five-minute read",
-      body: "8 a.m. local, weekdays. Every story carries a 'why it matters' line about skill demand, hiring shifts, or what's worth learning.",
+      body: "8 a.m. local, weekdays. Stories carry a 'why it matters' line about skill demand, hiring shifts, or what's worth learning.",
     },
   ];
   return (

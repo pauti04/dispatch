@@ -47,7 +47,7 @@ export default function Press() {
             <li>Reading HackerNews every morning is a part-time job. Dispatch outsources it.</li>
             <li>One brief per weekday, tuned to your role and beats. Five minutes.</li>
             <li>Five sources in, a handful of stories out, one voice.</li>
-            <li>Every story has a "why this matters" line written for the reader's role.</li>
+            <li>Stories say why they matter to the reader's role, when the source supports it.</li>
             <li>Free. No ads. No upsell.</li>
           </ul>
         </section>

@@ -197,7 +197,7 @@ export default function Showcase() {
               newspaper because it IS a newspaper.
             </Decision>
             <Decision title="Career-grounded, not entertainment-grounded.">
-              Every story carries a "why it matters" line tied to the reader's role, with the
+              Stories carry a "why it matters" line tied to the reader's role, with the
               current "Who is hiring" thread on HN as background.
             </Decision>
             <Decision title="Rank first, write second.">

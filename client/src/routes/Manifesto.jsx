@@ -14,7 +14,7 @@ export default function Manifesto() {
     },
     {
       label: "Grounded in your career.",
-      body: "Tech news without context is trivia. Every story carries a line about what it means for skill demand, hiring shifts, or what's worth learning — grounded in the role you told us you have. Career-grounded reading is a habit; entertainment-grounded reading is a leak.",
+      body: "Tech news without context is trivia. Stories carry a line about what it means for skill demand, hiring shifts, or what's worth learning — grounded in the role you told us you have. Career-grounded reading is a habit; entertainment-grounded reading is a leak.",
     },
     {
       label: "No doomscroll.",

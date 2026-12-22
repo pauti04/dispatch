@@ -169,7 +169,7 @@ export default function Demo() {
           <section className="mb-12">
             <Callout
               label="The Why-it-matters line"
-              body="Every story carries one. Tied to your role, with this month's 'Who is hiring' postings as context. This is the difference between Dispatch and a feed."
+              body="Tied to your role, with this month's 'Who is hiring' postings as context. This is the difference between Dispatch and a feed."
             />
             <div className="mt-6">
               <p className="kicker mb-2">{whyExample.topic || brief.sections[0]?.topic}</p>

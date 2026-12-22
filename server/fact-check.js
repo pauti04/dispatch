@@ -191,6 +191,10 @@ function apply(brief, checked, { articleOf, sourceOf, allSources }) {
     problems.push(`${field} states ${unknown.join(", ")}, which no article mentions`);
     page[field] = "";
   }
+  const hasReasons = (b) => storiesOf(b).some((st) => st.why_it_matters);
+  if (hasReasons(brief) && !hasReasons({ sections })) {
+    problems.push("every why_it_matters is empty; write one wherever the article shows who is affected");
+  }
   const editor_pick = bad.has(checked.editor_pick) ? checked.editor_pick : brief.editor_pick;
   return { brief: { ...brief, ...page, editor_pick, sections }, bad, problems };
 }

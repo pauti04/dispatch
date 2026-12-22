@@ -16,7 +16,7 @@ Hey HN. I built Dispatch — a daily five-minute morning brief for working devel
 
 Each weekday an AI editor reads HackerNews, GitHub Trending, Lobsters, arXiv and Show HN,
 with the month's "Who is hiring" thread as background. It then writes a brief in a tight
-editorial voice, tuned to your role and the beats you care about. Every story carries a
+editorial voice, tuned to your role and the beats you care about. Stories carry a
 "why this matters" line.
 
 Free. Weekdays. 8 a.m. local. No ads, no upsell.
@@ -45,7 +45,7 @@ hype-tag heuristics, the editor voice, or any of it.
 
 2. **"How is this different from TLDR / Refactoring / Bytes?"**
    > Three things: (a) it's a brief written by an editor, not a summary roundup; (b)
-   > every story has a career-grounded why-it-matters line specific to your role; (c)
+   > stories carry a career-grounded why-it-matters line specific to your role; (c)
    > it pulls from five sources (HN, GitHub Trending, Lobsters, arXiv, Show HN), with the
    > monthly hiring thread as background.
 

@@ -123,7 +123,7 @@ export async function publishEdition({ outDir, date, roles = Object.keys(ROLE_DE
     writeJson(join(outDir, "index.json"), index),
     writeFile(join(outDir, "feed.xml"), renderFeed(index.editions)),
   ]);
-  return { live, written, failed: roles.length - written.length };
+  return { live, written, failed: new Set([DEFAULT_ROLE, ...roles]).size - written.length };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
