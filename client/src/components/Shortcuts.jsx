@@ -8,7 +8,7 @@ import { useNavigate } from "react-router-dom";
  *   ?        toggle the help overlay
  *   esc      close help overlay
  *   g then h home
- *   g then t today's edition
+ *   g then t latest edition
  *   g then a account
  *   g then s saved
  *   g then d discover
@@ -32,7 +32,7 @@ const SHORTCUTS = [
   { keys: "?", desc: "Open this cheat sheet" },
   { keys: "g h", desc: "Home" },
   { keys: "g d", desc: "Annotated demo" },
-  { keys: "g t", desc: "Today's edition" },
+  { keys: "g t", desc: "Latest edition" },
   { keys: "g a", desc: "Account" },
   { keys: "g s", desc: "Saved stories" },
   { keys: "g m", desc: "Manifesto" },
@@ -107,7 +107,7 @@ export default function Shortcuts() {
             ×
           </button>
         </div>
-        <h3 className="font-display text-2xl text-paper mb-5">Move through Dispatch fast.</h3>
+        <h3 className="font-display text-2xl text-ink mb-5">Move through Dispatch fast.</h3>
         <ul className="shortcuts-list">
           {SHORTCUTS.map((s, i) => (
             <li key={i}>

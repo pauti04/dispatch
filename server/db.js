@@ -1,25 +1,31 @@
-import { neon } from "@neondatabase/serverless";
+import pg from "pg";
 import dotenv from "dotenv";
 
 dotenv.config();
 
-// When DATABASE_URL is missing (CI test runs, static-only demos), neon() throws at
-// import time. Replace it with a thin stub that rejects on actual use but lets
-// module imports + pure-function tests proceed.
-export const sql = process.env.DATABASE_URL
-  ? neon(process.env.DATABASE_URL)
-  : (() => {
-      const stub = async () => {
-        throw new Error("DATABASE_URL not configured — db calls unavailable in this environment");
-      };
-      // sql is used as both a function and a tagged template — handle both
-      stub.unsafe = stub;
-      stub.transaction = stub;
-      return stub;
-    })();
+// Keep `date` columns as "YYYY-MM-DD". The default parser returns a Date at local midnight,
+// which shifts edition dates by a day when serialized in any timezone ahead of UTC.
+pg.types.setTypeParser(pg.types.builtins.DATE, (v) => v);
 
-if (!process.env.DATABASE_URL) {
-  console.warn("⚠️  DATABASE_URL missing — db calls will reject when invoked");
+export const pool = process.env.DATABASE_URL
+  ? new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 10 })
+  : null;
+
+// Managed Postgres drops idle connections; without a listener that crashes the process.
+pool?.on("error", (err) => console.warn("idle db connection dropped:", err.message));
+
+/** Tagged template: sql`select ${x}` runs a parameterized query and resolves to its rows. */
+export async function sql(strings, ...values) {
+  if (!pool) {
+    throw new Error("DATABASE_URL not configured — db calls unavailable in this environment");
+  }
+  const text = strings.reduce((acc, part, i) => `${acc}$${i}${part}`);
+  const { rows } = await pool.query(text, values);
+  return rows;
+}
+
+if (!pool) {
+  console.warn("DATABASE_URL missing — db calls will reject when invoked");
 }
 
 /* ─── User queries ─────────────────────────────────────────── */
@@ -202,12 +208,22 @@ export async function updateUser(id, patch) {
         break;
       case "attribution_source":
         // Wave N — first-touch attribution (UTMs). JSONB column from migration 017.
-        // Neon serverless serializes objects to JSONB automatically.
         await sql`update users set attribution_source = ${v} where id = ${id}`;
         break;
     }
   }
   return getUserById(id);
+}
+
+/** Checked before saving: one unknown zone would make the cron query fail for every reader. */
+export async function isKnownTimezone(tz) {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: tz });
+  } catch {
+    return false;
+  }
+  const r = await sql`select 1 from pg_timezone_names where name = ${tz} limit 1`;
+  return r.length > 0;
 }
 
 export async function markUserLogin(id) {
@@ -340,7 +356,9 @@ export async function insertEdition({ userId, editionDate, slug, data }) {
   const r = await sql`
     insert into editions (user_id, edition_date, slug, data, status)
     values (${userId}, ${editionDate}, ${slug}, ${data}, 'queued')
-    on conflict (user_id, edition_date) do nothing
+    on conflict (user_id, edition_date) do update
+      set slug = excluded.slug, data = excluded.data, status = 'queued'
+      where editions.status = 'failed'
     returning *
   `;
   return r[0] || null;
@@ -617,7 +635,7 @@ export async function getReaderSignal(userId, days = 30) {
   // (Postgres regexp_split_to_table + tsvector lemmatization would be fancier but overkill.)
   const keywords = await sql`
     with words as (
-      select lower(regexp_split_to_table(coalesce(story_title, ''), '\W+')) as w
+      select lower(regexp_split_to_table(coalesce(story_title, ''), '[^a-zA-Z0-9]+')) as w
       from clicks
       where user_id = ${userId}
         and clicked_at > now() - interval '1 day' * ${days}
@@ -695,9 +713,11 @@ export async function listYesterdayBestLetters(limit = 2) {
   `;
 }
 
-/* ─── Cron query: who's due this hour ──────────────────────── */
+/* ─── Cron query: who's due now ─────────────────────────────── */
 
-export async function findUsersDueThisHour() {
+// Due = the local send time passed within the last 3 hours and today's edition hasn't gone out.
+// The window lets a late or skipped scheduler run catch up instead of dropping the day.
+export async function findUsersDueNow() {
   const r = await sql`
     select u.id, u.email, u.name, u.timezone, u.send_time, u.send_days, u.unsubscribe_token,
            u.role, u.skill_level,
@@ -711,9 +731,11 @@ export async function findUsersDueThisHour() {
         select 1 from editions e
         where e.user_id = u.id
           and e.edition_date = ((now() at time zone u.timezone)::date)
+          and e.status <> 'failed'
       )
-      and date_trunc('hour', now() at time zone u.timezone)
-        = date_trunc('hour', ((now() at time zone u.timezone)::date + u.send_time))
+      and (now() at time zone u.timezone)
+        between ((now() at time zone u.timezone)::date + u.send_time)
+            and ((now() at time zone u.timezone)::date + u.send_time + interval '3 hours')
       and lower(to_char(now() at time zone u.timezone, 'dy')) = any(u.send_days)
   `;
   return r;

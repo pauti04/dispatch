@@ -76,10 +76,10 @@ export default function OnboardingFlow({ initial, onSubmit, submitLabel = "Print
       {step === 1 && (
         <section>
           <p className="eyebrow text-center mb-3">Step I</p>
-          <h2 className="font-display text-3xl md:text-4xl text-paper text-center leading-tight mb-3">
+          <h2 className="font-display text-3xl md:text-4xl text-ink text-center leading-tight mb-3">
             Who's reading?
           </h2>
-          <p className="font-serif-body text-paper-dim text-center max-w-xl mx-auto mb-10">
+          <p className="font-serif-body text-ink-dim text-center max-w-xl mx-auto mb-10">
             Tell us your role so the brief speaks to your career — what to learn, what to ignore,
             what's shifting in your field.
           </p>
@@ -91,8 +91,8 @@ export default function OnboardingFlow({ initial, onSubmit, submitLabel = "Print
                 onClick={() => setRole(r.id)}
                 className={`role-card ${role === r.id ? "active" : ""}`}
               >
-                <div className="font-display text-xl text-paper mb-1">{r.label}</div>
-                <div className="font-serif-body text-paper-dim text-sm italic">{r.blurb}</div>
+                <div className="font-display text-xl text-ink mb-1">{r.label}</div>
+                <div className="font-serif-body text-ink-dim text-sm italic">{r.blurb}</div>
               </button>
             ))}
           </div>
@@ -108,10 +108,10 @@ export default function OnboardingFlow({ initial, onSubmit, submitLabel = "Print
       {step === 2 && (
         <section>
           <p className="eyebrow text-center mb-3">Step II</p>
-          <h2 className="font-display text-3xl md:text-4xl text-paper text-center leading-tight mb-3">
+          <h2 className="font-display text-3xl md:text-4xl text-ink text-center leading-tight mb-3">
             How deep are you in?
           </h2>
-          <p className="font-serif-body text-paper-dim text-center max-w-xl mx-auto mb-10">
+          <p className="font-serif-body text-ink-dim text-center max-w-xl mx-auto mb-10">
             We tune the editorial voice and how much background context to include based on your level.
           </p>
 
@@ -122,8 +122,8 @@ export default function OnboardingFlow({ initial, onSubmit, submitLabel = "Print
                 onClick={() => setSkillLevel(s.id)}
                 className={`role-card ${skillLevel === s.id ? "active" : ""}`}
               >
-                <div className="font-display text-xl text-paper mb-1">{s.label}</div>
-                <div className="font-serif-body text-paper-dim text-sm italic">{s.blurb}</div>
+                <div className="font-display text-xl text-ink mb-1">{s.label}</div>
+                <div className="font-serif-body text-ink-dim text-sm italic">{s.blurb}</div>
               </button>
             ))}
           </div>
@@ -142,10 +142,10 @@ export default function OnboardingFlow({ initial, onSubmit, submitLabel = "Print
       {step === 3 && (
         <section>
           <p className="eyebrow text-center mb-3">Step III</p>
-          <h2 className="font-display text-3xl md:text-4xl text-paper text-center leading-tight mb-3">
+          <h2 className="font-display text-3xl md:text-4xl text-ink text-center leading-tight mb-3">
             What should be on your beat?
           </h2>
-          <p className="font-serif-body text-paper-dim text-center max-w-xl mx-auto mb-8">
+          <p className="font-serif-body text-ink-dim text-center max-w-xl mx-auto mb-8">
             Pick the career domains you want intelligence on. You can change these any time.
           </p>
 

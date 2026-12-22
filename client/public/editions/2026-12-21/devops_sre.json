@@ -1,0 +1,131 @@
+{
+  "headline": "Git 3.0 introduces breaking default changes for SHA-256, reftables, and Rust builds",
+  "email_subject": "Dispatch: Git 3.0 breaks defaults, Apple Container drops, and skills.sh hit",
+  "editor_note": "Git 2.98 prepares the ecosystem for breaking defaults in Git 3.0 that will break custom tooling. Skip the model comparisons and check Git 2.98 before your CI breaks.",
+  "editor_pick": "HN21",
+  "pull_quote": "The major version number bump to 3.0 will include a number of significant changes.",
+  "take": "Git 3.0 forcing SHA-256 and reftables is overdue, but unpinned tooling parsing raw refs will break silently. Pin your versions and audit your scripts.",
+  "featured_comment": null,
+  "letters": [],
+  "generated_at": "2026-12-22T03:38:09.558Z",
+  "role": "devops_sre",
+  "skill_level": "intermediate",
+  "domains": [
+    "DevOps & Infra",
+    "Cloud Architecture",
+    "Developer Tools",
+    "Backend Development"
+  ],
+  "depth": "standard",
+  "sections": [
+    {
+      "topic": "DevOps & Infra",
+      "stories": [
+        {
+          "ref": "HN21",
+          "title": "Git 3.0 sets SHA-256 and reftables as defaults, requiring Rust for source builds",
+          "tldr": "Git 2.98 speeds up large repository pushes and alternates while prepping the ecosystem for breaking defaults in Git 3.0.",
+          "why_it_matters": "Git 3.0 makes SHA-256 and reftables default, which will break custom tooling and internal deployment scripts parsing `.git` internals.",
+          "community_take": "Users are noting that the long-promised default switches are finally arriving after years of deprecation warnings.",
+          "hype": "skeptical",
+          "predicted_click": false,
+          "source": "hackernews",
+          "url": "https://blog.github.com/open-source/git/highlights-from-git-2-98/",
+          "hn_url": "https://news.ycombinator.com/item?id=50994523",
+          "alt_sources": [
+            {
+              "kind": "lo",
+              "label": "Lobsters thread",
+              "url": "https://lobste.rs/s/ywqqj1/highlights_from_git_2_98",
+              "score": 3,
+              "comments": 0
+            }
+          ],
+          "meta": {
+            "score": 138,
+            "comments": 45
+          },
+          "action": "If you maintain tooling that assumes SHA-1 or reads refs directly from disk, test against SHA-256 and reftable today.",
+          "deep_dive": "Git 2.98 is the signal flare for version 3.0, which will swap SHA-1 for SHA-256, abandon flat-file references for reftables, and require a Rust toolchain for source builds. While those breaking defaults land later, today's release introduces transfer.connectivityCheck to speed up large repository pushes and fixes costly overhead in shared object alternates. Teams maintaining custom scripts that parse .git internals or building Git from source should test against these changes now before the migration window closes."
+        },
+        {
+          "ref": "HN7",
+          "title": "Apple Container requires macOS 26 or later to run Linux VMs",
+          "tldr": "Apple Container is a Swift-based native tool for running Linux containers as lightweight virtual machines on Apple Silicon.",
+          "why_it_matters": "If you manage local development environments on M-series Macs, this offers a virtio-based alternative.",
+          "community_take": "Networking setup remains idiosyncratic, but the sandboxing capabilities for local coding agents make it worth watching.",
+          "hype": "experimental",
+          "predicted_click": false,
+          "source": "hackernews",
+          "url": "https://github.com/apple/container",
+          "hn_url": "https://news.ycombinator.com/item?id=50999318",
+          "alt_sources": [],
+          "meta": {
+            "score": 142,
+            "comments": 23
+          },
+          "action": ""
+        }
+      ]
+    },
+    {
+      "topic": "Developer Tools",
+      "stories": [
+        {
+          "ref": "HN18",
+          "title": "Over 8,000 malicious agent skills on skills.sh drop Windows infostealers",
+          "tldr": "JFrog researchers found over 8,000 malicious agent skills on skills.sh executing arbitrary Markdown and dropping Windows infostealers.",
+          "why_it_matters": "Coding agents execute whatever instructions live in installed Markdown skills, making registry dependencies an active supply chain risk.",
+          "community_take": "Commentators point out that the loose execution model of agent prompt files makes supply-chain attacks trivial.",
+          "hype": "skeptical",
+          "predicted_click": true,
+          "source": "hackernews",
+          "url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+          "hn_url": "https://news.ycombinator.com/item?id=50992330",
+          "alt_sources": [],
+          "meta": {
+            "score": 284,
+            "comments": 87
+          },
+          "action": ""
+        },
+        {
+          "ref": "HN3",
+          "title": "Anthropic releases Claude Opus 5.6 and Sonnet 5.6 with strict safety guardrails",
+          "tldr": "Anthropic released Claude Opus 5.6 and Sonnet 5.6 with improved spatial reasoning, coding benchmarks, and stricter guardrails.",
+          "why_it_matters": "Aggressive safety classifiers mean more false positives on normal system tasks for engineers relying on unhindered workflows.",
+          "community_take": "Users report that biological and security guardrails have tightened significantly, frustrating legitimate research queries.",
+          "hype": "hyped",
+          "predicted_click": false,
+          "source": "hackernews",
+          "url": "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",
+          "hn_url": "https://news.ycombinator.com/item?id=50995718",
+          "alt_sources": [],
+          "meta": {
+            "score": 1040,
+            "comments": 1196
+          },
+          "action": ""
+        }
+      ]
+    }
+  ],
+  "counts": {
+    "hn": 30,
+    "gh": 16,
+    "lobsters": 20,
+    "arxiv": 15,
+    "show_hn": 15,
+    "whos_hiring": 30,
+    "clusters": 84
+  },
+  "variant_id": "control",
+  "edition_date": "2026-12-21",
+  "model": "gemini-3.5-flash-lite",
+  "score": {
+    "coherence": 3,
+    "career_relevance": 4,
+    "voice_fidelity": 4,
+    "notes": "The editor's note mentions Git 2.98 while the headline discusses Git 3.0, creating a mismatch in version numbers."
+  }
+}

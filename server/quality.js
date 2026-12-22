@@ -1,13 +1,13 @@
 // LLM-as-judge brief quality scoring. Runs async after generation; never blocks the user-facing
 // response. Scores three axes 1-5 and stores in `brief_scores`.
 
-import OpenAI from "openai";
 import dotenv from "dotenv";
-import { sql } from "./db.js";
+import { modelClient } from "./openai-utils.js";
+import { pool, sql } from "./db.js";
 import { logUsage } from "./usage.js";
 
 dotenv.config();
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY || "missing-at-runtime" });
+const openai = modelClient();
 const JUDGE_MODEL = process.env.OPENAI_JUDGE_MODEL || "gpt-4o-mini";
 
 const PROMPT = `You are a strict editor reviewing a draft of the Dispatch · Tech daily brief — a career-intelligence brief for working developers. The brief should be:
@@ -74,6 +74,7 @@ export async function scoreBriefAsync({ brief, editionSlug, requestId, variantId
     if ([score.coherence, score.career_relevance, score.voice_fidelity].every((v) => v == null)) {
       return null;
     }
+    if (!pool) return score;
     try {
       await sql`
         insert into brief_scores

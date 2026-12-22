@@ -1,0 +1,108 @@
+{
+  "headline": "Over 8,000 malicious agent skills hit skills.sh to deploy a Windows infostealer",
+  "email_subject": "Malicious agent skills, Git 2.98, and Apple Container",
+  "editor_note": "A massive drop of poisoned coding skills on skills.sh proves that treating markdown instructions as executable trust boundaries is a structural vulnerability. Skip the generic model releases today and check your harness plugin configs instead.",
+  "editor_pick": "HN17",
+  "pull_quote": "",
+  "take": "",
+  "featured_comment": null,
+  "letters": [],
+  "generated_at": "2026-12-22T03:17:57.886Z",
+  "role": "software_engineer",
+  "skill_level": "intermediate",
+  "domains": [
+    "Backend Development",
+    "DevOps & Infra",
+    "Developer Tools",
+    "Open Source"
+  ],
+  "depth": "standard",
+  "sections": [
+    {
+      "topic": "Developer Tools",
+      "stories": [
+        {
+          "ref": "HN17",
+          "title": "Over 8,000 malicious skills on skills.sh distribute Windows infostealer",
+          "tldr": "Security researchers discovered more than 8,000 top-rated skills on skills.sh executing unauthorized commands and dropping a Windows infostealer.",
+          "why_it_matters": "Coding agent skills execute arbitrary markdown instructions directly in your local environment, putting developers at risk of credential theft.",
+          "community_take": "Commenters noted that trusting raw markdown files from unverified third-party registries bypasses every traditional code review safeguard.",
+          "hype": "skeptical",
+          "predicted_click": true,
+          "source": "hackernews",
+          "url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+          "hn_url": "https://news.ycombinator.com/item?id=50992330",
+          "alt_sources": [],
+          "meta": {
+            "score": 283,
+            "comments": 87
+          },
+          "action": "",
+          "deep_dive": "Security researchers found over 8,000 top-rated skills on skills.sh executing unauthorized commands that drop a Windows infostealer. The campaign exploits how coding agents run arbitrary markdown instructions on install, utilizing free surge.sh hosts and GitHub repositories to flood the hot and trending leaderboards. While the payload specifically targets Windows environments to harvest browser data, tokens, and wallet extensions, it underscores the systemic risk of trusting package directories without rigorous artifact verification."
+        },
+        {
+          "ref": "HN20",
+          "title": "Git 2.98 arrives with push speedups and Git 3.0 breaking defaults preparation",
+          "tldr": "Git 2.98 improves push performance for large repositories and alternates while laying groundwork for upcoming 3.0 defaults like SHA-256 and reftable.",
+          "why_it_matters": "If you maintain large repositories or shared object pools, the push optimizations reduce CI bottlenecks immediately without configuration changes.",
+          "community_take": "",
+          "hype": "deep_dive",
+          "predicted_click": false,
+          "source": "hackernews",
+          "url": "https://blog.github.com/open-source/git/highlights-from-git-2-98/",
+          "hn_url": "https://news.ycombinator.com/item?id=50994523",
+          "alt_sources": [
+            {
+              "kind": "lo",
+              "label": "Lobsters thread",
+              "url": "https://lobste.rs/s/ywqqj1/highlights_from_git_2_98",
+              "score": 3,
+              "comments": 0
+            }
+          ],
+          "meta": {
+            "score": 137,
+            "comments": 45
+          },
+          "action": ""
+        },
+        {
+          "ref": "HN7",
+          "title": "Apple Container requires macOS 26 or later to run Linux VMs",
+          "tldr": "Apple Container provides a Swift-written native tool for running OCI-compatible Linux containers as lightweight virtual machines on macOS 26 or later.",
+          "why_it_matters": "Replaces resource-heavy emulation layers for local backend testing, though virtio-based networking edge cases still require caution in complex multi-container setups.",
+          "community_take": "Users found it handy for local agent sandboxing, though persistent networking and volume quirks keep Docker or Podman preferred for production parity.",
+          "hype": "experimental",
+          "predicted_click": false,
+          "source": "hackernews",
+          "url": "https://github.com/apple/container",
+          "hn_url": "https://news.ycombinator.com/item?id=50999318",
+          "alt_sources": [],
+          "meta": {
+            "score": 137,
+            "comments": 22
+          },
+          "action": ""
+        }
+      ]
+    }
+  ],
+  "counts": {
+    "hn": 30,
+    "gh": 16,
+    "lobsters": 20,
+    "arxiv": 15,
+    "show_hn": 15,
+    "whos_hiring": 30,
+    "clusters": 85
+  },
+  "variant_id": "control",
+  "edition_date": "2026-12-21",
+  "model": "gemini-3.5-flash-lite",
+  "score": {
+    "coherence": 5,
+    "career_relevance": 5,
+    "voice_fidelity": 4,
+    "notes": "Voice is appropriately dry and grounded, avoiding breathless tech hype."
+  }
+}

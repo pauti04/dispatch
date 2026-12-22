@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import Masthead from "../components/Masthead.jsx";
 import PageMeta from "../components/PageMeta.jsx";
+import { ISSUES_URL } from "../lib/site.js";
 
 export default function About() {
   return (
@@ -12,27 +13,27 @@ export default function About() {
       <Masthead subscript="About Dispatch" />
       <main id="main" tabIndex={-1} className="legal-page">
         <p className="eyebrow text-center mb-3">A short history</p>
-        <h2 className="font-display text-4xl md:text-5xl text-paper text-center leading-tight mb-3">
-          Why we built Dispatch.
+        <h2 className="font-display text-4xl md:text-5xl text-ink text-center leading-tight mb-3">
+          Why Dispatch exists.
         </h2>
         <p className="kicker text-center mb-12">
           The product, in five paragraphs.
         </p>
 
-        <hr className="rule-gold mb-10" />
+        <hr className="rule-heavy mb-10" />
 
         <article className="legal-body">
           <p className="dropcap">
             Technology moves too fast for any working developer to keep up by reading. There are
             too many sources, too much noise, too many takes about the same launch, and most of
             what's worth reading is buried under what isn't. The standard answer — bookmark
-            HackerNews, follow a few people, skim Reddit — works for some people some days, but
+            HackerNews, follow a few people, skim the feeds — works for some people some days, but
             mostly produces the feeling of being slightly behind on something you can't name.
           </p>
           <p>
             Dispatch is built on a different premise: <em>an editor curates a morning paper for
-            you</em>. An attentive AI editor, in our case, but an editor nonetheless. Each
-            morning it reads HackerNews top stories, GitHub Trending, Lobsters, Reddit, arXiv's
+            you</em>. An attentive AI editor, in this case, but an editor nonetheless. For each
+            edition it reads HackerNews top stories, GitHub Trending, Lobsters, arXiv's
             newest AI papers, Show HN's recent launches, and the month's "Who is hiring" thread.
             From that pool — usually a hundred or so distinct items — it selects what matches your
             role, skill level, and chosen beats. Then it writes the brief in a careful editorial
@@ -43,33 +44,31 @@ export default function About() {
             The result is a five-minute morning read shaped like a newspaper: a lede, an editor's
             note, an Editor's Pick with a deeper paragraph treatment, a featured comment from the
             HackerNews discussion when there is one, a pull quote, and the day's stories grouped by
-            the beats you chose. Free, on weekdays, in your inbox at 8 a.m. local.
+            the beats you chose. Free, on weekdays.
           </p>
           <p>
-            Behind the page lives the actual work: source fetchers that respect each platform's
-            etiquette, embeddings-based pre-filtering so we send only the most relevant 30 stories
-            to the writer model (not all 100), cross-source clustering to avoid showing the same
-            story three times, a quality scorer that runs after every generation to catch drift, an
-            A/B framework for the prompt itself, and per-user click tracking that the brief uses to
-            refine relevance over time. None of it is visible to you on the page. All of it is
-            documented in the repo.
+            Behind the page lives the actual work: pre-filtering so that only the 30 most
+            relevant stories reach the writer, clustering so the same story doesn't appear three
+            times, a check of every draft against the house rules, a second model that scores
+            each brief to catch drift, and click signals that nudge a reader's own edition over
+            time. None of it is visible on the page. All of it is in the repo.
           </p>
           <p>
             The thing we care about most is the <em>voice</em>. Dispatch isn't trying to sound
             breathless. It isn't trying to sound like LinkedIn. It's trying to sound like a
             thoughtful friend with a newsroom job who read the wires this morning and is now
             telling you what mattered. If it ever starts sounding like anything else, that's a bug.
-            Email us and we'll tune it.
+            Say so and it gets tuned.
           </p>
         </article>
 
-        <hr className="rule-gold mt-16 mb-10" />
+        <hr className="rule-heavy mt-16 mb-10" />
 
         <p className="eyebrow text-center mb-3">Who builds this</p>
-        <h3 className="font-display text-3xl md:text-4xl text-paper text-center leading-tight mb-3">
-          One developer, one editor, one inbox at a time.
+        <h3 className="font-display text-3xl md:text-4xl text-ink text-center leading-tight mb-3">
+          One developer, one editor.
         </h3>
-        <p className="kicker text-center mb-10">The founder, in his own voice.</p>
+        <p className="kicker text-center mb-10">From the person who builds it.</p>
 
         <article className="legal-body">
           <p>
@@ -87,49 +86,49 @@ export default function About() {
             sources I trust, dropped the ones I didn't, taught the editor to write a
             <em> why-this-matters</em> line for every story, grounded in your role and the hiring
             signal underneath it. Then I rebuilt the page until it stopped looking like a
-            dashboard and started looking like a newspaper, which is what it is. Every line in
-            every brief gets read by me before it goes live — for the foreseeable future, the
-            editor has a human reading over its shoulder.
+            dashboard and started looking like a newspaper, which is what it is. Editions go out
+            without a human reading them first, so the rules are enforced in code: a draft that
+            breaks the voice or comes up short goes back once with notes, and a quote the commenter
+            never wrote is cut.
           </p>
           <p>
-            If you subscribe, you're not signing up for a SaaS. You're signing up for a paper
-            that one person is editing every morning, with an AI doing the heavy reading and a
-            human keeping the voice honest. If anything feels off — a story that didn't belong,
-            a line that sounded like a press release, a beat that's not landing — there's an
-            email link in every footer and it goes to me, not a queue. I read every reply.
+            If anything feels off — a story that didn't belong, a line that sounded like a press
+            release, a beat that's not landing —{" "}
+            <a href={ISSUES_URL} className="text-spot hover:text-ink">tell me on GitHub</a>.
+            Lines that sound wrong become examples of how not to write.
           </p>
         </article>
 
-        <hr className="rule-gold mt-16 mb-10" />
+        <hr className="rule-heavy mt-16 mb-10" />
 
         <p className="eyebrow text-center mb-3">What Dispatch is not</p>
-        <h3 className="font-display text-3xl md:text-4xl text-paper text-center leading-tight mb-10">
+        <h3 className="font-display text-3xl md:text-4xl text-ink text-center leading-tight mb-10">
           A short list of things we're deliberately not building.
         </h3>
 
         <article className="legal-body">
           <p>
-            <strong className="text-paper">Dispatch is not a social network.</strong> There's no
+            <strong className="text-ink">Dispatch is not a social network.</strong> There's no
             feed, no following, no profile. The unit of Dispatch is the daily brief, not the
             user-generated post.
           </p>
           <p>
-            <strong className="text-paper">Dispatch is not a feed reader.</strong> If you want
+            <strong className="text-ink">Dispatch is not a feed reader.</strong> If you want
             every story from a source, RSS exists and we won't outcompete it. We're trying to
-            be the opposite — five things picked, four hundred ignored.
+            be the opposite — a handful picked, the rest of the hundred ignored.
           </p>
           <p>
-            <strong className="text-paper">Dispatch is not the world's best AI news app.</strong>
+            <strong className="text-ink">Dispatch is not the world's best AI news app.</strong>
             {" "}We have no ambitions to be your one-stop everything. We're trying to be the one
             tab you keep open with your coffee.
           </p>
           <p>
-            <strong className="text-paper">Dispatch is not a content marketing channel.</strong>
+            <strong className="text-ink">Dispatch is not a content marketing channel.</strong>
             {" "}We don't write blog posts to rank for keywords. We don't write threads to chase
             engagement. The product earns its own attention or it doesn't deserve any.
           </p>
           <p>
-            <strong className="text-paper">Dispatch is not for sale.</strong> Free forever for
+            <strong className="text-ink">Dispatch is not for sale.</strong> Free forever for
             the daily brief. If we ever charge, it's for power features (audio at scale, more
             sources, team versions) — never for the brief itself.
           </p>
@@ -137,9 +136,9 @@ export default function About() {
 
         <hr className="rule-double mt-16 mb-6" />
         <p className="text-center kicker">
-          <Link to="/demo" className="text-gold hover:text-paper">See today's brief →</Link>
+          <Link to="/today" className="text-spot hover:text-ink">Read the latest edition →</Link>
           <span className="mx-3 text-muted">·</span>
-          <Link to="/say-hi" className="text-gold hover:text-paper">Say hi to the editor</Link>
+          <Link to="/say-hi" className="text-spot hover:text-ink">Say hi to the editor</Link>
         </p>
       </main>
     </>

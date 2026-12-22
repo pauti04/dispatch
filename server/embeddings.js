@@ -1,13 +1,13 @@
 // Embeddings-based pre-filter. Before sending the whole cluster pool to GPT, embed the user's
 // beats + each cluster's primary title, cosine-rank, and keep only the top N most-relevant
-// clusters. Cuts token cost ~70-80% with negligible quality loss at scale.
+// clusters. On the 2026-12-21 pool that took the writer prompt from 13,923 tokens to 8,855.
 
-import OpenAI from "openai";
 import dotenv from "dotenv";
+import { modelClient } from "./openai-utils.js";
 import { logUsage } from "./usage.js";
 
 dotenv.config();
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY || "missing-at-runtime" });
+const openai = modelClient();
 const EMBED_MODEL = process.env.OPENAI_EMBED_MODEL || "text-embedding-3-small";
 
 // In-memory LRU caches so we don't re-embed the same beats / titles within a run or across
@@ -16,6 +16,7 @@ const beatCache = new Map();
 const titleCache = new Map();
 const TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_CACHE = 2000;
+const BATCH_SIZE = 50;
 
 function evictIfNeeded(cache) {
   if (cache.size <= MAX_CACHE) return;
@@ -74,15 +75,17 @@ async function embedBatch(strings, cache) {
     }
   }
 
-  if (toFetch.length) {
+  // Each batch is cached as it lands, so after a failure the next brief only asks for the rest.
+  for (let start = 0; start < toFetch.length; start += BATCH_SIZE) {
+    const batch = toFetch.slice(start, start + BATCH_SIZE);
     const { callOpenAIWithRetry } = await import("./openai-utils.js");
     const resp = await callOpenAIWithRetry(
       () =>
         openai.embeddings.create({
           model: EMBED_MODEL,
-          input: toFetch,
+          input: batch,
         }),
-      { timeoutMs: 15_000, endpoint: "embed" }
+      { timeoutMs: 15_000, endpoint: "embed", paced: false } // its quota is separate from the writer's
     );
     logUsage({
       endpoint: "embed",
@@ -92,9 +95,9 @@ async function embedBatch(strings, cache) {
       total_tokens: resp.usage?.total_tokens,
     });
     const vecs = resp.data.map((d) => d.embedding);
-    for (let j = 0; j < toFetch.length; j++) {
-      cache.set(toFetch[j], { vec: vecs[j], at: Date.now() });
-      results[toFetchIdx[j]] = vecs[j];
+    for (let j = 0; j < batch.length; j++) {
+      cache.set(batch[j], { vec: vecs[j], at: Date.now() });
+      results[toFetchIdx[start + j]] = vecs[j];
     }
     evictIfNeeded(cache);
   }

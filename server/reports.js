@@ -1,10 +1,10 @@
 // Long-form "Dispatch Reports" — synthesize a week's editions into a deeper piece.
 
-import OpenAI from "openai";
 import dotenv from "dotenv";
+import { modelClient } from "./openai-utils.js";
 
 dotenv.config();
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY || "missing-at-runtime" });
+const openai = modelClient({ maxRetries: 2 });
 const OPENAI_MODEL = process.env.OPENAI_MODEL || "gpt-4o-mini";
 
 function slugify(s) {

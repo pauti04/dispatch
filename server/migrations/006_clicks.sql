@@ -13,6 +13,6 @@ create table if not exists clicks (
 
 -- Idempotency at the day level: one row per (user, story) per day, so reloads don't inflate counts.
 create unique index if not exists clicks_unique_day
-  on clicks (user_id, story_url, (clicked_at::date));
+  on clicks (user_id, story_url, ((clicked_at at time zone 'UTC')::date));
 
 create index if not exists clicks_user_recent on clicks (user_id, clicked_at desc);

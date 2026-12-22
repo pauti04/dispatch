@@ -3,16 +3,8 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import Masthead from "../components/Masthead.jsx";
 import DemoModeNotice from "../components/DemoModeNotice.jsx";
 import { api, IS_STATIC_ONLY } from "../lib/api.js";
-
-const SOURCE_LABELS = {
-  hackernews: "HackerNews",
-  github_trending: "GitHub",
-  lobsters: "Lobsters",
-  reddit: "Reddit",
-  arxiv: "arXiv",
-  show_hn: "Show HN",
-  headline: "Edition headline",
-};
+import { formatDay } from "../lib/dates.js";
+import { sourceLabel } from "../lib/sources.js";
 
 export default function Search() {
   if (IS_STATIC_ONLY) {
@@ -56,10 +48,10 @@ export default function Search() {
       <main id="main" tabIndex={-1} className="max-w-3xl mx-auto px-6 py-12">
         <div className="text-center mb-10">
           <p className="eyebrow mb-3">Search your archive</p>
-          <h2 className="font-display text-4xl text-paper leading-tight mb-3">
+          <h2 className="font-display text-4xl text-ink leading-tight mb-3">
             Find a story you read on Dispatch.
           </h2>
-          <p className="font-serif-body text-paper-dim leading-relaxed max-w-xl mx-auto">
+          <p className="font-serif-body text-ink-dim leading-relaxed max-w-xl mx-auto">
             Searches across your past editions — headlines, summaries, why-it-matters lines, every story title.
           </p>
         </div>
@@ -78,7 +70,7 @@ export default function Search() {
           </button>
         </form>
 
-        {error && <p className="text-center text-red-400 text-sm font-mono">{error}</p>}
+        {error && <p className="text-center text-spot text-sm font-mono">{error}</p>}
 
         {loading && (
           <div className="space-y-3 max-w-2xl mx-auto">
@@ -92,8 +84,8 @@ export default function Search() {
         )}
 
         {hits && hits.length === 0 && !loading && (
-          <p className="text-center font-serif-body text-paper-dim italic max-w-md mx-auto">
-            No matches yet for <em className="text-paper">"{q}"</em>. Try a broader term, or come back after more editions arrive.
+          <p className="text-center font-serif-body text-ink-dim italic max-w-md mx-auto">
+            No matches yet for <em className="text-ink">"{q}"</em>. Try a broader term, or come back after more editions arrive.
           </p>
         )}
 
@@ -102,9 +94,9 @@ export default function Search() {
             {hits.map((h, i) => (
               <li key={i} className="search-result">
                 <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                  <span className="src-tag">{SOURCE_LABELS[h.source] || "Source"}</span>
-                  <Link to={`/edition/${h.edition_slug}`} className="story-meta hover:text-paper">
-                    Edition · {new Date(h.edition_date).toLocaleDateString()}
+                  <span className="src-tag">{h.source === "headline" ? "Edition headline" : sourceLabel(h.source)}</span>
+                  <Link to={`/edition/${h.edition_slug}`} className="story-meta hover:text-ink">
+                    Edition · {formatDay(h.edition_date, { month: "short", day: "numeric", year: "numeric" })}
                   </Link>
                 </div>
                 {h.url ? (
@@ -112,14 +104,14 @@ export default function Search() {
                     href={h.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="font-display text-xl md:text-2xl text-paper hover:text-gold leading-snug block"
+                    className="font-display text-xl md:text-2xl text-ink hover:text-spot leading-snug block"
                   >
                     {h.title}
                   </a>
                 ) : (
                   <Link
                     to={`/edition/${h.edition_slug}`}
-                    className="font-display text-xl md:text-2xl text-paper hover:text-gold leading-snug block"
+                    className="font-display text-xl md:text-2xl text-ink hover:text-spot leading-snug block"
                   >
                     {h.title}
                   </Link>

@@ -34,7 +34,6 @@ const SOURCE_LABELS = {
   hackernews: "HackerNews",
   github_trending: "GitHub",
   lobsters: "Lobsters",
-  reddit: "Reddit",
   arxiv: "arXiv",
   show_hn: "Show HN",
 };
@@ -116,7 +115,7 @@ function LoginScreen({ onSignedIn }) {
       <Text style={styles.dateLine}>SIGN IN</Text>
       <Text style={styles.masthead}>Dispatch</Text>
       <View style={styles.ruleDouble} />
-      <Text style={styles.tagline}>"All the bits fit to print"</Text>
+      <Text style={styles.tagline}>“The wire, edited.”</Text>
 
       <View style={{ marginTop: 40 }}>
         <Text style={styles.eyebrow}>MAGIC LINK SIGN-IN</Text>
@@ -296,8 +295,8 @@ function Story({ story, isPick }) {
     const m = story.meta || {};
     if (story.source === "hackernews") return `▲ ${m.score ?? 0} · ${m.comments ?? 0} comments`;
     if (story.source === "github_trending") return `${m.language || "Repo"} · +${m.stars_today ?? 0} stars`;
-    if (story.source === "lobsters") return `▲ ${m.score ?? 0} · ${m.comments ?? 0} comments`;
-    if (story.source === "reddit") return `r/${m.subreddit ?? "?"} · ${m.score ?? 0} upvotes`;
+    if (story.source === "lobsters" || story.source === "show_hn") return `▲ ${m.score ?? 0} · ${m.comments ?? 0} comments`;
+    if (story.source === "arxiv") return (m.categories || []).slice(0, 3).join(", ");
     return "";
   })();
   return (

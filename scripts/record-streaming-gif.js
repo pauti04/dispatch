@@ -1,94 +1,65 @@
-// Record a tight ~10s animated GIF of the live streaming brief generation.
+// Records screenshots/streaming.gif: choosing a role, then a brief being written live.
 //
-// Strategy: open /try, click through the 3 onboarding steps fast, submit,
-// then capture the streaming → brief-reveal moment. Trim + accelerate to ~10s.
+//   scripts/demo.sh                        in one terminal
+//   node scripts/record-streaming-gif.js   in another; needs ffmpeg
 //
-// Output: screenshots/streaming.gif (target: <1 MB, ~10s, 800px wide)
+// The wait for the model plays at four times its real speed.
 
 import { chromium } from "playwright";
-import { execSync } from "node:child_process";
-import { mkdirSync, rmSync, readdirSync, statSync } from "node:fs";
-import { resolve, join } from "node:path";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const CLIENT_URL = process.env.CLIENT_URL || "http://localhost:5173";
-const OUT_DIR = resolve(process.cwd(), "screenshots");
-const TMP = resolve(process.cwd(), ".gif-tmp");
-mkdirSync(OUT_DIR, { recursive: true });
-rmSync(TMP, { recursive: true, force: true });
-mkdirSync(TMP, { recursive: true });
+const URL_ = process.env.CLIENT_URL || "http://localhost:5173";
+const OUT = fileURLToPath(new URL("../screenshots/streaming.gif", import.meta.url));
+const dir = mkdtempSync(join(tmpdir(), "dispatch-gif-"));
 
-async function record() {
-  const browser = await chromium.launch();
-  const ctx = await browser.newContext({
-    viewport: { width: 1000, height: 640 },
-    deviceScaleFactor: 1,
-    recordVideo: { dir: TMP, size: { width: 1000, height: 640 } },
-  });
-  const page = await ctx.newPage();
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1100, height: 760 } });
+await page.addInitScript(() => localStorage.setItem("dispatch.tour.done.v1", "1")); // no first-visit tour
+await page.goto(`${URL_}/try`, { waitUntil: "networkidle" });
+await page.evaluate(() => document.fonts.ready);
 
-  await page.goto(`${CLIENT_URL}/try`, { waitUntil: "networkidle", timeout: 20_000 });
-  await page.waitForTimeout(1500); // intro frames
-
-  // Step I: role
-  console.log("step I — role");
-  await page.click('button:has-text("Software Engineer")', { timeout: 4000 }).catch(() => {});
-  await page.waitForTimeout(500);
-
-  // Step II: skill
-  console.log("step II — skill");
-  await page.click('button:has-text("Intermediate")', { timeout: 4000 }).catch(() => {});
-  await page.waitForTimeout(500);
-
-  // Step III: domains — pick 4
-  console.log("step III — domains");
-  for (const d of ["Backend Development", "DevOps & Infra", "Developer Tools", "Open Source"]) {
-    await page.click(`button:has-text("${d}")`, { timeout: 4000 }).catch(() => {});
-    await page.waitForTimeout(120);
+const frames = [];
+let speed = 1;
+let recording = true;
+const camera = (async () => {
+  while (recording) {
+    const at = Date.now();
+    const path = join(dir, `${String(frames.length).padStart(4, "0")}.png`);
+    await page.screenshot({ path });
+    frames.push({ path, at, speed });
+    await new Promise((r) => setTimeout(r, 120 * speed));
   }
-  await page.waitForTimeout(400);
+})();
 
-  // Submit
-  console.log("submit");
-  await page.click('button:has-text("Show me today")', { timeout: 4000 })
-    .catch(() => page.click('button.btn-primary:visible', { timeout: 4000 }).catch(() => {}));
+const next = page.getByRole("button", { name: /^Next/ });
+await page.waitForTimeout(700);
+await page.getByRole("button", { name: /Software Engineer/ }).click();
+await page.waitForTimeout(500);
+await next.click();
+await page.waitForTimeout(700);
+await next.click();
+await page.waitForTimeout(900);
+await page.getByRole("button", { name: /Show me today's brief/ }).click();
+speed = 4;
+await page.getByText("Get this every morning").waitFor({ timeout: 60_000 });
+speed = 1;
+await page.waitForTimeout(3500);
+recording = false;
+await camera;
+await browser.close();
 
-  // Hold for the streaming + first reveal of the brief headline
-  console.log("recording streaming…");
-  await page.waitForTimeout(14_000);
-
-  await ctx.close();
-  await browser.close();
-
-  const files = readdirSync(TMP).filter((f) => f.endsWith(".webm"));
-  if (!files.length) throw new Error("no webm captured");
-  const webm = join(TMP, files[0]);
-  console.log(`webm captured: ${webm} (${(statSync(webm).size / 1024 / 1024).toFixed(2)} MB)`);
-
-  // Speed up everything ~1.7x to fit ~22s of source into ~13s of output.
-  // This makes the click-through feel snappy and the streaming feel fast.
-  const sped = join(TMP, "sped.mp4");
-  execSync(
-    `ffmpeg -y -i "${webm}" -vf "setpts=0.58*PTS" -an "${sped}"`,
-    { stdio: "inherit" }
-  );
-
-  const palette = join(TMP, "palette.png");
-  const gif = join(OUT_DIR, "streaming.gif");
-
-  execSync(
-    `ffmpeg -y -i "${sped}" -vf "fps=10,scale=800:-1:flags=lanczos,palettegen=stats_mode=diff" "${palette}"`,
-    { stdio: "inherit" }
-  );
-  execSync(
-    `ffmpeg -y -i "${sped}" -i "${palette}" -filter_complex "fps=10,scale=800:-1:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle" "${gif}"`,
-    { stdio: "inherit" }
-  );
-
-  console.log(`✓ ${gif} (${(statSync(gif).size / 1024 / 1024).toFixed(2)} MB)`);
-  rmSync(TMP, { recursive: true, force: true });
-}
-
-record().catch((err) => {
-  console.error(err);
-  process.exit(1);
+const list = frames.map(({ path, at, speed }, i) => {
+  const until = frames[i + 1]?.at ?? at + 1500;
+  return `file '${path}'\nduration ${((until - at) / 1000 / speed).toFixed(3)}`;
 });
+writeFileSync(join(dir, "list.txt"), list.join("\n"));
+execFileSync("ffmpeg", [
+  "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", join(dir, "list.txt"),
+  "-vf", "fps=8,scale=800:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=64[p];[b][p]paletteuse=dither=none",
+  OUT,
+]);
+console.log(`${OUT}: ${frames.length} frames, ${(statSync(OUT).size / 1024).toFixed(0)} KB`);

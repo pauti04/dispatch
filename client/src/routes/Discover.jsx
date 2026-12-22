@@ -4,20 +4,16 @@ import Masthead from "../components/Masthead.jsx";
 import PageMeta from "../components/PageMeta.jsx";
 import BriefSkeleton from "../components/BriefSkeleton.jsx";
 import ErrorState from "../components/ErrorState.jsx";
-import { api } from "../lib/api.js";
-
-const SOURCE_LABELS = {
-  hackernews: "HackerNews",
-  github_trending: "GitHub",
-  lobsters: "Lobsters",
-  reddit: "Reddit",
-  arxiv: "arXiv",
-  show_hn: "Show HN",
-};
+import DemoModeNotice from "../components/DemoModeNotice.jsx";
+import { api, IS_STATIC_ONLY } from "../lib/api.js";
+import { sourceLabel } from "../lib/sources.js";
 
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
 
 export default function Discover() {
+  if (IS_STATIC_ONLY) {
+    return <DemoModeNotice feature="Discover" subscript="Discover · demo mode" />;
+  }
   const [stories, setStories] = useState(null);
   const [note, setNote] = useState(null);
   const [error, setError] = useState(null);
@@ -45,22 +41,22 @@ export default function Discover() {
       <main id="main" tabIndex={-1} className="max-w-3xl mx-auto px-6 py-12">
         <div className="text-center mb-10">
           <p className="eyebrow mb-3">Discover · this week</p>
-          <h2 className="font-display text-4xl md:text-5xl text-paper leading-tight mb-3">
+          <h2 className="font-display text-4xl md:text-5xl text-ink leading-tight mb-3">
             What Dispatch readers are saving.
           </h2>
-          <p className="font-serif-body text-paper-dim leading-relaxed max-w-xl mx-auto">
+          <p className="font-serif-body text-ink-dim leading-relaxed max-w-xl mx-auto">
             The stories most-bookmarked by Dispatch subscribers this week. Anonymous —
             shows the story, not who saved it. A second editor, made of clicks.
           </p>
         </div>
 
-        <hr className="rule-gold mb-10" />
+        <hr className="rule-heavy mb-10" />
 
         {stories == null && <BriefSkeleton tag="Aggregating this week's saves" lines={3} />}
 
         {stories && stories.length === 0 && (
           <div className="text-center py-12">
-            <p className="font-serif-body italic text-paper-dim text-lg max-w-md mx-auto">
+            <p className="font-serif-body italic text-ink-dim text-lg max-w-md mx-auto">
               The community is quiet this week. Be the first — star a story on any edition.
             </p>
           </div>
@@ -78,11 +74,7 @@ export default function Discover() {
                   className="discover-link"
                 >
                   <div className="flex items-center gap-3 mb-2 flex-wrap">
-                    <span className="src-tag">
-                      {s.source === "reddit" && s.subreddit
-                        ? `r/${s.subreddit}`
-                        : SOURCE_LABELS[s.source] || "Source"}
-                    </span>
+                    <span className="src-tag">{sourceLabel(s.source)}</span>
                     <span className="discover-saves">
                       <span className="saves-number">{s.saves}</span> saves
                     </span>
@@ -102,12 +94,12 @@ export default function Discover() {
 
         <hr className="rule-double mt-16 mb-6" />
         <p className="text-center kicker">
-          <Link to="/saved" className="text-gold hover:text-paper">
+          <Link to="/saved" className="text-spot hover:text-ink">
             Save your own stories →
           </Link>
           <span className="mx-3 text-muted">·</span>
-          <Link to="/demo" className="text-gold hover:text-paper">
-            See today's brief
+          <Link to="/today" className="text-spot hover:text-ink">
+            Read the latest edition
           </Link>
         </p>
       </main>

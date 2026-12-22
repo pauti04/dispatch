@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 /**
- * Thin gold progress bar pinned to the top of the viewport. Reads scroll position
+ * Thin progress bar pinned to the top of the viewport. Reads scroll position
  * vs. document height. Hidden when there isn't enough content to scroll.
  */
 export default function ReadingProgress() {

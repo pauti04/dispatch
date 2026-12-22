@@ -1,13 +1,12 @@
-import OpenAI from "openai";
 import dotenv from "dotenv";
+import { modelClient } from "./openai-utils.js";
 
 dotenv.config();
 
-const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 const TTS_MODEL = process.env.OPENAI_TTS_MODEL || "gpt-4o-mini-tts";
 const TTS_VOICE = process.env.OPENAI_TTS_VOICE || "alloy";
 
-const openai = new OpenAI({ apiKey: OPENAI_API_KEY || "missing-at-runtime" });
+const openai = modelClient();
 
 /**
  * Compose the script the narrator reads. Editorial voice — same brand as the brief itself.

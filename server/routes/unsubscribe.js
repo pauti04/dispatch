@@ -1,9 +1,10 @@
 import { Router } from "express";
 import { getUserByUnsubscribeToken, updateUser } from "../db.js";
+import { asyncRoute } from "../async-route.js";
 
 const router = Router();
 
-router.get("/", async (req, res) => {
+const unsubscribe = asyncRoute(async (req, res) => {
   const token = String(req.query.t || req.query.token || "");
   if (!token) return res.status(400).json({ error: "missing token" });
 
@@ -15,5 +16,9 @@ router.get("/", async (req, res) => {
   }
   res.json({ ok: true, email: user.email });
 });
+
+router.get("/", unsubscribe);
+// Mail clients send a POST for one-click unsubscribe (RFC 8058).
+router.post("/", unsubscribe);
 
 export default router;

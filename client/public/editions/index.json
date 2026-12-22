@@ -1,0 +1,33 @@
+{
+  "editions": [
+    {
+      "date": "2026-12-21",
+      "generated_at": "2026-12-22T03:17:57.886Z",
+      "headline": "Over 8,000 malicious agent skills hit skills.sh to deploy a Windows infostealer",
+      "editor_note": "A massive drop of poisoned coding skills on skills.sh proves that treating markdown instructions as executable trust boundaries is a structural vulnerability. Skip the generic model releases today and check your harness plugin configs instead.",
+      "story_count": 3,
+      "section_count": 1,
+      "roles": [
+        "software_engineer",
+        "ml_engineer",
+        "data_engineer",
+        "security_pro",
+        "devops_sre",
+        "ml_learner",
+        "cs_student",
+        "engineering_manager"
+      ]
+    },
+    {
+      "date": "2026-05-19",
+      "generated_at": "2026-05-19T22:59:11.445Z",
+      "headline": "Open source projects face challenges amid new tools and releases",
+      "editor_note": "The discussion around open source project sustainability is timely, especially with the recent insights from the 'Dumb Ways for an Open Source Project to Die' piece. Consider how these challenges might affect your contributions or project choices.",
+      "story_count": 4,
+      "section_count": 3,
+      "roles": [
+        "software_engineer"
+      ]
+    }
+  ]
+}

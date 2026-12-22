@@ -28,7 +28,7 @@ export default function Unsubscribe() {
       <Masthead subscript={state.loading ? "Processing…" : state.error ? "Unsubscribe failed" : "Unsubscribed"} />
       <main id="main" tabIndex={-1} className="max-w-xl mx-auto px-6 py-16 text-center">
         {state.loading ? (
-          <p className="font-serif-body text-paper-dim italic">Just a moment…</p>
+          <p className="font-serif-body text-ink-dim italic">Just a moment…</p>
         ) : state.error ? (
           <>
             <p className="eyebrow mb-3">Couldn't unsubscribe</p>
@@ -40,10 +40,10 @@ export default function Unsubscribe() {
         ) : (
           <>
             <p className="eyebrow mb-3">You're unsubscribed</p>
-            <h2 className="font-display text-3xl text-paper mb-4">
+            <h2 className="font-display text-3xl text-ink mb-4">
               We won't email <em>{state.email}</em> anymore.
             </h2>
-            <p className="font-serif-body text-paper-dim leading-relaxed mb-8">
+            <p className="font-serif-body text-ink-dim leading-relaxed mb-8">
               Sorry to see you go. If you change your mind, you can resubscribe any time from your
               account.
             </p>

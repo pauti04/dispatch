@@ -5,6 +5,7 @@ import Demo from "./routes/Demo.jsx";
 import NotFound from "./routes/NotFound.jsx";
 import Shortcuts from "./components/Shortcuts.jsx";
 import Shimmer from "./components/Shimmer.jsx";
+import ScrollToTop from "./components/ScrollToTop.jsx";
 
 // Landing + Demo + NotFound stay in the main bundle:
 //   - Landing  — front door, hit by ~every visitor
@@ -39,6 +40,7 @@ const Early       = lazy(() => import("./routes/Early.jsx"));
 const Changelog   = lazy(() => import("./routes/Changelog.jsx"));
 const Unsubscribe = lazy(() => import("./routes/Unsubscribe.jsx"));
 const Admin       = lazy(() => import("./routes/Admin.jsx"));
+const Stack       = lazy(() => import("./routes/Stack.jsx"));
 const Showcase    = lazy(() => import("./routes/Showcase.jsx"));
 
 export default function App() {
@@ -46,6 +48,7 @@ export default function App() {
     <BrowserRouter>
       <a href="#main" className="skip-to-content">Skip to content</a>
       <Shortcuts />
+      <ScrollToTop />
       <Suspense fallback={<Shimmer subscript="Loading…" />}>
         <Routes>
           <Route path="/" element={<Landing />} />
@@ -78,6 +81,7 @@ export default function App() {
           <Route path="/early" element={<Early />} />
           <Route path="/changelog" element={<Changelog />} />
           <Route path="/admin" element={<Admin />} />
+          <Route path="/stack" element={<Stack />} />
           <Route path="/showcase" element={<Showcase />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

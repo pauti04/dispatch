@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Dispatch</title>
+    <link>https://dispatch-six-rho.vercel.app</link>
+    <description>A daily brief on what mattered in software, and why.</description>
+    <language>en</language>
+    <item>
+      <title>Over 8,000 malicious agent skills hit skills.sh to deploy a Windows infostealer</title>
+      <link>https://dispatch-six-rho.vercel.app/edition/2026-12-21</link>
+      <guid isPermaLink="true">https://dispatch-six-rho.vercel.app/edition/2026-12-21</guid>
+      <pubDate>Tue, 22 Dec 2026 03:17:57 GMT</pubDate>
+      <description>A massive drop of poisoned coding skills on skills.sh proves that treating markdown instructions as executable trust boundaries is a structural vulnerability. Skip the generic model releases today and check your harness plugin configs instead.</description>
+    </item>
+    <item>
+      <title>Open source projects face challenges amid new tools and releases</title>
+      <link>https://dispatch-six-rho.vercel.app/edition/2026-05-19</link>
+      <guid isPermaLink="true">https://dispatch-six-rho.vercel.app/edition/2026-05-19</guid>
+      <pubDate>Tue, 19 May 2026 22:59:11 GMT</pubDate>
+      <description>The discussion around open source project sustainability is timely, especially with the recent insights from the &#39;Dumb Ways for an Open Source Project to Die&#39; piece. Consider how these challenges might affect your contributions or project choices.</description>
+    </item>
+  </channel>
+</rss>

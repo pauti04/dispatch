@@ -2,6 +2,7 @@ import { Router } from "express";
 import { getUserByFeedToken, listEditionsForUser } from "../db.js";
 import { getBeat, listBeats } from "../beats.js";
 import { generateBrief } from "../brief.js";
+import { scoreBriefAsync } from "../quality.js";
 
 const router = Router();
 const APP_URL = process.env.APP_URL || "http://localhost:5173";
@@ -116,6 +117,8 @@ router.get("/beats/:slug.xml", async (req, res) => {
       domains: beat.domains,
       depth: "standard",
     });
+
+    scoreBriefAsync({ brief, variantId: brief.variant_id });
 
     const pubDate = new Date().toUTCString();
     const headline = brief.headline || `Dispatch · ${beat.name}`;

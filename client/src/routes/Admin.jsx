@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Masthead from "../components/Masthead.jsx";
+import { API_BASE } from "../lib/api.js";
 import PageMeta from "../components/PageMeta.jsx";
 import ErrorState from "../components/ErrorState.jsx";
 import BriefSkeleton from "../components/BriefSkeleton.jsx";
@@ -14,7 +15,6 @@ import BriefSkeleton from "../components/BriefSkeleton.jsx";
  * Everything goes through the same `/api/admin/*` endpoints from server/routes/admin.js.
  */
 
-const API_BASE = import.meta.env.VITE_API_URL || "";
 
 async function adminFetch(path) {
   const r = await fetch(`${API_BASE}${path}`, { credentials: "include" });
@@ -39,11 +39,11 @@ export default function Admin() {
         <div className="flex items-center justify-between flex-wrap gap-3 mb-6">
           <div>
             <p className="eyebrow mb-1">Editor's desk</p>
-            <h2 className="font-display text-3xl text-paper">Dispatch admin</h2>
+            <h2 className="font-display text-3xl text-ink">Dispatch admin</h2>
           </div>
           <p className="kicker">
             Sentry · PostHog · Resend logs live in their own dashboards.{" "}
-            <Link to="/" className="text-gold">← Back to site</Link>
+            <Link to="/" className="text-spot">← Back to site</Link>
           </p>
         </div>
 
@@ -106,8 +106,8 @@ function CostTab() {
     <div>
       <section className="mb-10">
         <p className="kicker mb-3">Today</p>
-        <p className="font-display text-5xl text-gold leading-none mb-2">${today.toFixed(2)}</p>
-        <p className="font-serif-body text-paper-dim italic">
+        <p className="font-display text-5xl leading-none mb-2">${today.toFixed(2)}</p>
+        <p className="font-serif-body text-ink-dim italic">
           OpenAI spend so far today (UTC). Alert fires at the COST_ALERT_THRESHOLD_USD value.
         </p>
       </section>
@@ -150,7 +150,7 @@ function CostTab() {
                 <td className="font-mono text-xs">{r.model}</td>
                 <td>{r.calls}</td>
                 <td>{Number(r.tokens || 0).toLocaleString()}</td>
-                <td className="text-gold">{formatUsd(r.cost_micro_usd)}</td>
+                <td>{formatUsd(r.cost_micro_usd)}</td>
               </tr>
             ))}
           </tbody>
@@ -172,7 +172,7 @@ function CostTab() {
               <tr key={i}>
                 <td>{r.email || <em className="text-muted">(anonymous)</em>}</td>
                 <td>{r.calls}</td>
-                <td className="text-gold">{formatUsd(r.cost_micro_usd)}</td>
+                <td>{formatUsd(r.cost_micro_usd)}</td>
               </tr>
             ))}
           </tbody>
@@ -189,7 +189,7 @@ function ABTab() {
   const variants = data.variants || [];
   if (!variants.length) {
     return (
-      <p className="font-serif-body italic text-paper-dim text-center py-10">
+      <p className="font-serif-body italic text-ink-dim text-center py-10">
         No A/B results yet. Variants only register once briefs have been scored by the LLM judge.
       </p>
     );
@@ -214,7 +214,7 @@ function ABTab() {
             <tr key={i}>
               <td className="font-mono text-xs">{v.variant_id || "(default)"}</td>
               <td>{v.n_scored}</td>
-              <td className="text-gold font-display text-lg">{Number(v.avg_overall || 0).toFixed(2)}</td>
+              <td className="font-display text-lg">{Number(v.avg_overall || 0).toFixed(2)}</td>
               <td>{Number(v.avg_coherence || 0).toFixed(2)}</td>
               <td>{Number(v.avg_career_relevance || 0).toFixed(2)}</td>
               <td>{Number(v.avg_voice_fidelity || 0).toFixed(2)}</td>
@@ -236,7 +236,7 @@ function ScoresTab() {
   const scores = data.scores || [];
   if (!scores.length) {
     return (
-      <p className="font-serif-body italic text-paper-dim text-center py-10">
+      <p className="font-serif-body italic text-ink-dim text-center py-10">
         No brief scores yet. Scoring runs async after each brief generation.
       </p>
     );
@@ -263,11 +263,11 @@ function ScoresTab() {
               <td className="text-xs text-muted">{new Date(s.created_at).toLocaleString()}</td>
               <td className="font-mono text-xs">{s.edition_slug || s.request_id?.slice(0, 8) || "—"}</td>
               <td className="font-mono text-xs">{s.variant_id || "default"}</td>
-              <td className="text-gold font-display">{s.overall}</td>
+              <td className="font-display">{s.overall}</td>
               <td>{s.coherence}</td>
               <td>{s.career_relevance}</td>
               <td>{s.voice_fidelity}</td>
-              <td className="text-xs italic text-paper-dim max-w-xs truncate">{s.notes || ""}</td>
+              <td className="text-xs italic text-ink-dim max-w-xs truncate">{s.notes || ""}</td>
             </tr>
           ))}
         </tbody>
@@ -327,7 +327,7 @@ function FounderNoteTab() {
   return (
     <div>
       <p className="kicker mb-3">Write a founder note</p>
-      <p className="font-serif-body text-paper-dim text-sm leading-relaxed mb-4 max-w-xl">
+      <p className="font-serif-body text-ink-dim text-sm leading-relaxed mb-4 max-w-xl">
         Renders atop today's brief for {audience === "all" ? "every subscriber" : "you only (test mode)"}.
         Max 400 chars. Use sparingly — when there's something specific to say alongside the AI brief.
       </p>
@@ -356,21 +356,21 @@ function FounderNoteTab() {
             {busy ? "Posting…" : "Post note"}
           </button>
         </div>
-        {err && <p className="text-red-400 text-sm font-mono mt-3">{String(err.message)}</p>}
+        {err && <p className="text-spot text-sm font-mono mt-3">{String(err.message)}</p>}
       </form>
 
       <p className="kicker mb-3">Active notes</p>
       {notes.length === 0 ? (
-        <p className="font-serif-body italic text-paper-dim">No active founder notes.</p>
+        <p className="font-serif-body italic text-ink-dim">No active founder notes.</p>
       ) : (
         <ul className="space-y-3">
           {notes.map((n) => (
             <li key={n.id} className="border border-rule p-4 rounded-sm">
               <div className="flex items-start justify-between gap-3 mb-2">
                 <p className="kicker">{n.audience === "self" ? "TEST" : "ALL"} · {new Date(n.created_at).toLocaleDateString()}</p>
-                <button onClick={() => remove(n.id)} className="text-xs text-muted hover:text-red-400">delete</button>
+                <button onClick={() => remove(n.id)} className="text-xs text-muted hover:text-spot">delete</button>
               </div>
-              <p className="font-serif-body text-paper leading-relaxed">{n.body}</p>
+              <p className="font-serif-body text-ink leading-relaxed">{n.body}</p>
             </li>
           ))}
         </ul>

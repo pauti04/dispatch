@@ -1,37 +1,23 @@
 import { api } from "../lib/api.js";
+import { sourceLabel } from "../lib/sources.js";
 
-const HYPE_LABELS = {
-  hyped: { label: "Heat", className: "hype-hyped" },
-  skeptical: { label: "Skeptical", className: "hype-skeptical" },
-  experimental: { label: "Experimental", className: "hype-experimental" },
-  deep_dive: { label: "Deep Dive", className: "hype-deep" },
+const TONES = {
+  hyped: "Much discussed",
+  skeptical: "Skeptical",
+  experimental: "Experimental",
+  deep_dive: "Deep dive",
 };
 
-const SOURCE_LABELS = {
-  hackernews: "HackerNews",
-  github_trending: "GitHub",
-  lobsters: "Lobsters",
-  reddit: "Reddit",
-};
-
-const SOURCE_TAG_CLASS = {
-  hackernews: "hn",
-  github_trending: "gh",
-  lobsters: "lo",
-  reddit: "rd",
-};
-
-export default function Story({ story, lead = false, isPick = false, isBookmarked, onBookmark, editionSlug }) {
-  const sourceLabel = SOURCE_LABELS[story.source] || "Source";
-  const tagClass = SOURCE_TAG_CLASS[story.source] || "";
-  const hype = story.hype ? HYPE_LABELS[story.hype] : null;
+/**
+ * One story, set the way a paper sets it: a label, a headline, then a paragraph that opens with
+ * where it came from. A `lead` story gets a larger headline, a deck, and two columns of text.
+ */
+export default function Story({ story, topic, lead = false, isPick = false, isBookmarked, onBookmark, editionSlug }) {
+  const label = isPick ? "The Editor's Pick" : topic;
+  const tone = TONES[story.hype];
+  const isLead = lead || isPick;
+  const deepDive = isLead && story.deep_dive;
   const showBookmark = typeof onBookmark === "function";
-
-  const onStarClick = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    onBookmark?.(story);
-  };
 
   const onLinkClick = () => {
     // Fire click beacon (silent, keepalive — won't delay navigation). Only when authed; the
@@ -47,27 +33,55 @@ export default function Story({ story, lead = false, isPick = false, isBookmarke
     }
   };
 
+  const dateline = <span className="dateline">{sourceLabel(story.source)} — </span>;
+
   return (
-    <a
-      href={story.url}
-      target="_blank"
-      rel="noreferrer"
-      className={`editorial story block group ${story.predicted_click ? "predicted-click" : ""}`}
-      onClick={onLinkClick}
-    >
-      <div className="flex items-center gap-2 mb-2 flex-wrap">
-        <span className={`src-tag ${tagClass}`}>{sourceLabel}</span>
-        {isPick && <span className="src-tag pick">★ Editor's Pick</span>}
-        {hype && <span className={`hype-tag ${hype.className}`}>{hype.label}</span>}
-        {story.predicted_click && (
-          <span className="predicted-dot" title="Looks like one of your reads">
-            ●
-          </span>
+    <article className={`story ${isLead ? "story-lead" : ""}`}>
+      {(label || tone) && (
+        <p className="story-label">
+          {label}
+          {tone && <span className="story-tone">{label && " · "}{tone}</span>}
+        </p>
+      )}
+
+      <a href={story.url} target="_blank" rel="noreferrer" className="editorial block" onClick={onLinkClick}>
+        <h3 className="story-title">{story.title}</h3>
+        {deepDive && story.tldr && <p className="story-deck">{story.tldr}</p>}
+        <div className="story-body">
+          {deepDive ? (
+            <p className="dropcap">{story.deep_dive}</p>
+          ) : (
+            story.tldr && <p>{dateline}{story.tldr}</p>
+          )}
+          {story.why_it_matters && (
+            <p><span className="run-in">Why it matters.</span> {story.why_it_matters}</p>
+          )}
+          {story.action && (
+            <p><span className="run-in">What to do.</span> {story.action}</p>
+          )}
+          {story.community_take && (
+            <p><span className="run-in">In the thread.</span> {story.community_take}</p>
+          )}
+        </div>
+      </a>
+
+      <div className="story-foot">
+        <span className="story-meta">
+          {deepDive && `${sourceLabel(story.source)}, `}
+          {renderMeta(story)}
+        </span>
+        {showBookmark && story.predicted_click && (
+          <span className="predicted-dot" title="Looks like one of your reads">●</span>
         )}
-        <span className="story-meta">{renderMeta(story)}</span>
+        {story.alt_sources?.map((alt) => (
+          <a key={alt.url} href={alt.url} target="_blank" rel="noreferrer" className="alt-source-link">
+            Also on {alt.label}
+            {typeof alt.comments === "number" ? ` (${alt.comments})` : ""}
+          </a>
+        ))}
         {showBookmark && (
           <button
-            onClick={onStarClick}
+            onClick={() => onBookmark(story)}
             className={`bookmark-btn no-print ${isBookmarked ? "saved" : ""}`}
             aria-label={isBookmarked ? "Remove bookmark" : "Save story"}
             title={isBookmarked ? "Remove bookmark" : "Save story"}
@@ -76,50 +90,7 @@ export default function Story({ story, lead = false, isPick = false, isBookmarke
           </button>
         )}
       </div>
-
-      <h3
-        className={`story-title ${
-          isPick || lead ? "text-3xl md:text-4xl mb-3" : "text-xl md:text-2xl mb-2"
-        }`}
-      >
-        {story.title}
-      </h3>
-
-      {story.tldr && <p className="story-tldr mb-2">{story.tldr}</p>}
-      {story.why_it_matters && <p className="story-why">— {story.why_it_matters}</p>}
-
-      {isPick && story.deep_dive && (
-        <div className="deep-dive">
-          <p className="kicker mb-2">The editor goes deeper</p>
-          <p className="deep-dive-text">{story.deep_dive}</p>
-        </div>
-      )}
-
-      {story.community_take && (
-        <p className="community-take">
-          <span className="community-take-label">Community take</span> {story.community_take}
-        </p>
-      )}
-
-      {story.alt_sources?.length > 0 && (
-        <div className="alt-sources" onClick={(e) => e.stopPropagation()}>
-          <span className="kicker">Also on</span>{" "}
-          {story.alt_sources.map((alt, i) => (
-            <a
-              key={i}
-              href={alt.url}
-              target="_blank"
-              rel="noreferrer"
-              className="alt-source-link"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {alt.label}
-              {typeof alt.comments === "number" ? ` (${alt.comments})` : ""}
-            </a>
-          ))}
-        </div>
-      )}
-    </a>
+    </article>
   );
 }
 
@@ -127,29 +98,13 @@ function renderMeta(story) {
   const m = story.meta || {};
   switch (story.source) {
     case "hackernews":
-      return (
-        <>
-          ▲ {m.score ?? 0} · {m.comments ?? 0} comments
-        </>
-      );
-    case "github_trending":
-      return (
-        <>
-          {m.language || "Repo"} · +{m.stars_today ?? 0} stars today
-        </>
-      );
+    case "show_hn":
     case "lobsters":
-      return (
-        <>
-          ▲ {m.score ?? 0} · {m.comments ?? 0} comments
-        </>
-      );
-    case "reddit":
-      return (
-        <>
-          r/{m.subreddit} · {m.score ?? 0} upvotes · {m.comments ?? 0} comments
-        </>
-      );
+      return `${m.score ?? 0} points, ${m.comments ?? 0} comments`;
+    case "github_trending":
+      return `${m.language || "Repository"}, ${m.stars_today ?? 0} stars today`;
+    case "arxiv":
+      return (m.categories || []).slice(0, 3).join(", ");
     default:
       return null;
   }

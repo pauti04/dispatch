@@ -2,9 +2,9 @@ import satori from "satori";
 import { Resvg } from "@resvg/resvg-js";
 
 const FONT_URL_SERIF =
-  "https://cdn.jsdelivr.net/fontsource/fonts/dm-serif-display@latest/latin-400-normal.ttf";
+  "https://cdn.jsdelivr.net/fontsource/fonts/libre-caslon-condensed@latest/latin-700-normal.ttf";
 const FONT_URL_SANS =
-  "https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-600-normal.ttf";
+  "https://cdn.jsdelivr.net/fontsource/fonts/libre-franklin@latest/latin-600-normal.ttf";
 
 let fontCache = null;
 async function loadFonts() {
@@ -14,8 +14,8 @@ async function loadFonts() {
     fetch(FONT_URL_SANS).then((r) => r.arrayBuffer()),
   ]);
   fontCache = [
-    { name: "DM Serif Display", data: serif, weight: 400, style: "normal" },
-    { name: "Inter", data: sans, weight: 600, style: "normal" },
+    { name: "Libre Caslon Condensed", data: serif, weight: 700, style: "normal" },
+    { name: "Libre Franklin", data: sans, weight: 600, style: "normal" },
   ];
   return fontCache;
 }
@@ -23,8 +23,8 @@ async function loadFonts() {
 /**
  * Render an OG card for an edition. Returns a PNG buffer at 1200×630.
  *
- * Layout: cream paper background, gold double-rule top, big serif headline,
- * "DISPATCH · TECH" eyebrow, date footer with gold accent. Matches the editorial brand.
+ * Layout: newsprint background, double-rule top, big serif headline,
+ * "DISPATCH · TECH" eyebrow, date footer with a red accent. Matches the editorial brand.
  */
 /**
  * Single-story OG card. Same brand, smaller body text, source tag visible.
@@ -32,10 +32,10 @@ async function loadFonts() {
 export async function renderStoryOG({ title, source, date }) {
   const fonts = await loadFonts();
   const dateStr = date
-    ? new Date(date).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }).toUpperCase()
+    ? new Date(date).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }).toUpperCase()
     : "TODAY";
   const sourceLabel =
-    { hackernews: "HACKERNEWS", github_trending: "GITHUB", lobsters: "LOBSTERS", reddit: "REDDIT", arxiv: "ARXIV", show_hn: "SHOW HN" }[
+    { hackernews: "HACKERNEWS", github_trending: "GITHUB", lobsters: "LOBSTERS", arxiv: "ARXIV", show_hn: "SHOW HN" }[
       source
     ] || "SOURCE";
   const safe = (title || "Today on Dispatch").slice(0, 200);
@@ -49,9 +49,9 @@ export async function renderStoryOG({ title, source, date }) {
           height: "100%",
           display: "flex",
           flexDirection: "column",
-          background: "#fdfaf2",
+          background: "#eeeae0",
           padding: "56px 80px",
-          fontFamily: "DM Serif Display",
+          fontFamily: "Libre Caslon Condensed",
         },
         children: [
           {
@@ -66,10 +66,10 @@ export async function renderStoryOG({ title, source, date }) {
               style: {
                 display: "flex",
                 justifyContent: "space-between",
-                fontFamily: "Inter",
+                fontFamily: "Libre Franklin",
                 fontSize: "15px",
                 letterSpacing: "5px",
-                color: "#8b6914",
+                color: "#8f1d14",
                 textTransform: "uppercase",
                 marginBottom: "8px",
               },
@@ -83,10 +83,10 @@ export async function renderStoryOG({ title, source, date }) {
             type: "div",
             props: {
               style: {
-                fontFamily: "Inter",
+                fontFamily: "Libre Franklin",
                 fontSize: "13px",
                 letterSpacing: "3px",
-                color: "#5a4a1a",
+                color: "#5d584d",
                 textTransform: "uppercase",
                 marginTop: "16px",
                 marginBottom: "8px",
@@ -97,14 +97,14 @@ export async function renderStoryOG({ title, source, date }) {
           {
             type: "div",
             props: {
-              style: { borderTop: "2px solid #8b6914", marginTop: "8px", marginBottom: "36px" },
+              style: { borderTop: "2px solid #8f1d14", marginTop: "8px", marginBottom: "36px" },
             },
           },
           {
             type: "div",
             props: {
               style: {
-                fontFamily: "DM Serif Display",
+                fontFamily: "Libre Caslon Condensed",
                 fontSize: safe.length > 110 ? "48px" : safe.length > 70 ? "58px" : "70px",
                 lineHeight: 1.08,
                 color: "#1a1a1a",
@@ -123,15 +123,15 @@ export async function renderStoryOG({ title, source, date }) {
                 borderTop: "1px solid #1a1a1a",
                 display: "flex",
                 justifyContent: "space-between",
-                fontFamily: "Inter",
+                fontFamily: "Libre Franklin",
                 fontSize: "13px",
                 letterSpacing: "3px",
-                color: "#5a4a1a",
+                color: "#5d584d",
                 textTransform: "uppercase",
               },
               children: [
                 { type: "span", props: { children: "Featured in today's edition" } },
-                { type: "span", props: { style: { fontFamily: "DM Serif Display", fontSize: "36px", color: "#8b6914", letterSpacing: 0 }, children: "D" } },
+                { type: "span", props: { style: { fontFamily: "Libre Caslon Condensed", fontSize: "36px", color: "#8f1d14", letterSpacing: 0 }, children: "D" } },
               ],
             },
           },
@@ -153,6 +153,7 @@ export async function renderEditionOG({ headline, edition_date, role }) {
         month: "long",
         day: "numeric",
         year: "numeric",
+        timeZone: "UTC",
       }).toUpperCase()
     : "TODAY'S EDITION";
 
@@ -167,9 +168,9 @@ export async function renderEditionOG({ headline, edition_date, role }) {
           height: "100%",
           display: "flex",
           flexDirection: "column",
-          background: "#fdfaf2",
+          background: "#eeeae0",
           padding: "60px 80px",
-          fontFamily: "DM Serif Display",
+          fontFamily: "Libre Caslon Condensed",
           position: "relative",
         },
         children: [
@@ -192,10 +193,10 @@ export async function renderEditionOG({ headline, edition_date, role }) {
               style: {
                 display: "flex",
                 justifyContent: "space-between",
-                fontFamily: "Inter",
+                fontFamily: "Libre Franklin",
                 fontSize: "16px",
                 letterSpacing: "5px",
-                color: "#8b6914",
+                color: "#8f1d14",
                 textTransform: "uppercase",
                 marginBottom: "8px",
               },
@@ -205,11 +206,11 @@ export async function renderEditionOG({ headline, edition_date, role }) {
               ],
             },
           },
-          // gold rule
+          // red rule
           {
             type: "div",
             props: {
-              style: { borderTop: "2px solid #8b6914", marginTop: "24px", marginBottom: "44px" },
+              style: { borderTop: "2px solid #8f1d14", marginTop: "24px", marginBottom: "44px" },
             },
           },
           // headline
@@ -217,7 +218,7 @@ export async function renderEditionOG({ headline, edition_date, role }) {
             type: "div",
             props: {
               style: {
-                fontFamily: "DM Serif Display",
+                fontFamily: "Libre Caslon Condensed",
                 fontSize: safeHeadline.length > 110 ? "52px" : safeHeadline.length > 70 ? "62px" : "76px",
                 lineHeight: 1.08,
                 color: "#1a1a1a",
@@ -238,18 +239,18 @@ export async function renderEditionOG({ headline, edition_date, role }) {
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
-                fontFamily: "Inter",
+                fontFamily: "Libre Franklin",
                 fontSize: "14px",
                 letterSpacing: "3px",
-                color: "#5a4a1a",
+                color: "#5d584d",
                 textTransform: "uppercase",
               },
               children: [
-                { type: "span", props: { children: '"All the bits fit to print"' } },
+                { type: "span", props: { children: '“The wire, edited.”' } },
                 {
                   type: "span",
                   props: {
-                    style: { fontFamily: "DM Serif Display", fontSize: "44px", color: "#8b6914", letterSpacing: 0 },
+                    style: { fontFamily: "Libre Caslon Condensed", fontSize: "44px", color: "#8f1d14", letterSpacing: 0 },
                     children: "D",
                   },
                 },

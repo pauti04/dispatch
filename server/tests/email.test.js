@@ -1,94 +1,71 @@
-import { describe, it, expect, beforeAll } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Email template tests — exercise the HTML/text rendering paths without
-// actually calling Resend. Tests assert structural properties that matter for
-// deliverability (table-based layout, inline styles, plain-text fallback,
-// signed links present).
+const send = vi.hoisted(() => vi.fn());
+vi.mock("resend", () => ({ Resend: class { emails = { send }; } }));
 
-// Force RESEND_API_KEY to a stub so `client()` doesn't throw on import paths
-// that touch it. The actual `sendBriefEmail` / `sendWelcomeEmail` would call
-// Resend; we only test the HTML renderers below.
-beforeAll(() => {
-  process.env.RESEND_API_KEY = process.env.RESEND_API_KEY || "re_test_stub_for_unit_tests";
-  process.env.APP_URL = "https://test.example.com";
-  process.env.FROM_EMAIL = "Dispatch Test <test@example.com>";
-});
+import { sendBriefEmail, sendForwardedEdition, sendMagicLink, sendWelcomeEmail } from "../email.js";
 
-// We re-import after env is set, so the module sees the stubs.
-async function loadEmailRenderers() {
-  const mod = await import("../email.js");
-  return mod;
-}
-
-const SAMPLE_BRIEF = {
-  headline: "Security vulnerabilities dominate today's developer landscape",
-  email_subject: "Today's key updates on security",
-  editor_note: "The Gentoo kernel vulnerabilities are a reminder of persistent security challenges.",
+const user = { email: "reader@example.com", name: "Test Reader", timezone: "UTC", unsubscribe_token: "unsub-token" };
+const brief = {
+  headline: "Postgres <19> ships",
+  editor_note: "The release is the read.",
   editor_pick: "HN1",
-  pull_quote: "Kernel CVE chains keep the patch treadmill running.",
-  take: "If you maintain Linux infra, set aside an hour for the Gentoo chain this week.",
-  featured_comment: null,
-  letters: [],
+  pull_quote: "Boring keeps winning.",
   sections: [
     {
-      topic: "Security",
+      topic: "Databases",
       stories: [
-        {
-          ref: "HN1",
-          title: "Gentoo kernel vulnerabilities reported",
-          tldr: "Multiple kernel CVEs require immediate patching.",
-          why_it_matters: "Kernel CVE chains keep the patch treadmill running.",
-          hype: "deep_dive",
-          source: "hackernews",
-          url: "https://example.com/gentoo-cve",
-          meta: { score: 200, comments: 50 },
-        },
+        { ref: "HN1", title: "Postgres 19", tldr: "It shipped.", source: "hackernews", url: "https://example.com/pg", meta: { score: 200, comments: 50 } },
+        { ref: "AX0", title: "A paper", tldr: "It argues.", source: "arxiv", url: "https://example.com/paper", meta: { categories: ["cs.LG"] } },
       ],
     },
   ],
-  counts: { hn: 30, gh: 20, lobsters: 10, reddit: 8, arxiv: 12, show_hn: 8, whos_hiring: 0, layoffs: 0, clusters: 88 },
-  generated_at: new Date().toISOString(),
 };
+const sent = () => send.mock.calls.at(-1)[0];
 
-const SAMPLE_USER = {
-  id: "u_test",
-  email: "test@example.com",
-  name: "Test Reader",
-  unsubscribe_token: "test_unsub_token",
-};
-
-describe("email rendering", () => {
-  it("welcome email exists + renders structural blocks", async () => {
-    const mod = await loadEmailRenderers();
-    expect(typeof mod.sendWelcomeEmail).toBe("function");
+describe("outgoing email", () => {
+  beforeEach(() => {
+    send.mockReset().mockResolvedValue({ data: { id: "1" }, error: null });
   });
 
-  it("magic-link HTML contains the verify URL, no exclamation marks, table layout", async () => {
-    // Indirect test — magicLinkHtml isn't exported, but we can verify the
-    // module's overall export shape.
-    const mod = await loadEmailRenderers();
-    expect(typeof mod.sendMagicLink).toBe("function");
-    expect(typeof mod.sendBriefEmail).toBe("function");
-    expect(typeof mod.sendForwardedEdition).toBe("function");
-  });
-});
-
-describe("brief data contract", () => {
-  it("our SAMPLE_BRIEF has the fields the renderer expects", () => {
-    expect(SAMPLE_BRIEF.headline).toBeTruthy();
-    expect(SAMPLE_BRIEF.editor_note).toBeTruthy();
-    expect(SAMPLE_BRIEF.pull_quote).toBeTruthy();
-    expect(SAMPLE_BRIEF.take).toBeTruthy();
-    expect(SAMPLE_BRIEF.sections.length).toBeGreaterThan(0);
-    expect(SAMPLE_BRIEF.sections[0].stories.length).toBeGreaterThan(0);
-    expect(SAMPLE_BRIEF.counts.clusters).toBeGreaterThan(0);
+  it("renders the brief with its stories, links and unsubscribe route", async () => {
+    await sendBriefEmail({ user, brief, slug: "abc", viewToken: "tok" });
+    const { html, text, headers } = sent();
+    expect(html).toContain("https://dispatch.test/edition/abc?t=tok");
+    expect(html).toContain("https://dispatch.test/unsubscribe?t=unsub-token");
+    expect(headers["List-Unsubscribe"]).toBe("<https://dispatch.test/api/unsubscribe?t=unsub-token>");
+    expect(html).toContain("arXiv");
+    for (const st of brief.sections[0].stories) {
+      expect(html).toContain(st.url);
+      expect(text).toContain(st.title);
+    }
   });
 
-  it("a story object has all the fields BriefView + email expect", () => {
-    const story = SAMPLE_BRIEF.sections[0].stories[0];
-    expect(story.ref).toBeTruthy();
-    expect(story.title).toBeTruthy();
-    expect(story.url).toBeTruthy();
-    expect(story.source).toBeTruthy();
+  it("escapes text that came from the model or a source", async () => {
+    await sendBriefEmail({ user, brief, slug: "abc", viewToken: "tok" });
+    expect(sent().html).toContain("Postgres &lt;19&gt; ships");
+    expect(sent().html).not.toContain("<19>");
+  });
+
+  it("dates the edition in the reader's timezone", async () => {
+    vi.useFakeTimers({ now: new Date("2026-03-01T20:00:00Z") });
+    await sendBriefEmail({ user: { ...user, timezone: "Pacific/Auckland" }, brief, slug: "abc", viewToken: "tok" });
+    vi.useRealTimers();
+    expect(sent().text).toContain("MONDAY, MARCH 2");
+  });
+
+  it("covers the magic link, welcome and forward messages", async () => {
+    await sendMagicLink({ to: user.email, verifyUrl: "https://dispatch.test/verify?token=t" });
+    expect(sent().html).toContain("https://dispatch.test/verify?token=t");
+    await sendWelcomeEmail({ user });
+    expect(sent().html).toContain("Welcome, Test.");
+    await sendForwardedEdition({ toEmail: "friend@example.com", fromName: "Test", brief, inviteToken: "inv" });
+    expect(sent()).toMatchObject({ to: "friend@example.com" });
+    expect(sent().html).toContain("https://dispatch.test/i/inv");
+  });
+
+  it("throws when the provider reports an error", async () => {
+    send.mockResolvedValue({ data: null, error: { message: "domain not verified" } });
+    await expect(sendMagicLink({ to: user.email, verifyUrl: "x" })).rejects.toThrow("domain not verified");
   });
 });

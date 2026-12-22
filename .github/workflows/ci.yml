@@ -11,135 +11,89 @@ jobs:
     name: Server tests
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+    defaults:
+      run:
+        working-directory: server
 
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: server/package-lock.json
 
-      - name: Install server dependencies
-        working-directory: server
-        run: npm ci --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
 
-      - name: Run unit tests
-        working-directory: server
+      - name: Unit and integration tests
         run: npm test
 
-      - name: Syntax-check critical files
-        working-directory: server
+      - name: Migrate a fresh database and delete an account from it
+        env:
+          DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
         run: |
-          node --check server.js
-          node --check cron.js
-          node --check brief.js
-          node --check email.js
-          node --check db.js
-          node --check observability.js
-          node --check openai-utils.js
-
-  build:
-    name: Client build
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-          cache-dependency-path: client/package-lock.json
-
-      - name: Install client dependencies
-        working-directory: client
-        run: npm ci --no-audit --no-fund
-
-      - name: Build production bundle
-        working-directory: client
-        run: npm run build
-
-      - name: Verify build output
-        working-directory: client
-        run: |
-          test -f dist/index.html || (echo "missing dist/index.html" && exit 1)
-          test -d dist/assets || (echo "missing dist/assets" && exit 1)
-          test -f dist/sample-brief.json || (echo "missing static brief" && exit 1)
-          test -f dist/robots.txt || (echo "missing robots.txt" && exit 1)
-          ls -la dist/
+          npm run migrate
+          node scripts/test-account-deletion.js
 
   audit:
-    name: Quality audits
-    runs-on: ubuntu-latest
+    name: Client build and quality audits
+    runs-on: ubuntu-24.04 # Playwright can't install Chromium on 26.04, now the latest
     timeout-minutes: 10
-    needs: build  # cheap signal; the client must at least compile first
+    env:
+      # Audit the site on its own, with the bundled editions, so results don't depend on GitHub.
+      VITE_EDITIONS_URL: ""
 
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
-          cache-dependency-path: client/package-lock.json
+          cache-dependency-path: |
+            client/package-lock.json
+            scripts/package-lock.json
 
-      - name: Install client dependencies
-        working-directory: client
-        run: npm ci --no-audit --no-fund
-
-      - name: Install audit dependencies
-        run: npm install --no-save --no-audit --no-fund playwright @axe-core/playwright axe-core
-
-      - name: Install Playwright browser
-        run: npx playwright install --with-deps chromium
-
-      - name: Build client
-        working-directory: client
-        run: npm run build
-
-      - name: Start vite preview on 0.0.0.0:4173
-        working-directory: client
+      - name: Install
         run: |
-          # 0.0.0.0 binds the preview to the runner's network IP, which we use
-          # below so window.location.hostname triggers IS_STATIC_ONLY (audits
-          # depend on it being a non-localhost hostname).
-          nohup npx vite preview --port 4173 --host 0.0.0.0 > /tmp/preview.log 2>&1 &
-          for i in $(seq 1 20); do
-            if curl -sf http://127.0.0.1:4173/ > /dev/null; then
-              echo "Preview up after ${i} polls"
-              break
-            fi
-            sleep 1
-          done
+          npm ci --prefix client --no-audit --no-fund
+          npm ci --prefix scripts --no-audit --no-fund
+          cd scripts && npx playwright install --with-deps chromium
 
-      - name: Capture runner IP
-        id: runner-ip
+      - name: Build the client
+        run: npm run build --prefix client
+
+      - name: Serve the build
         run: |
-          # Pick a non-loopback IPv4 the audit scripts can use as a
-          # "static-only" hostname.
-          IP=$(hostname -I | awk '{print $1}')
-          echo "ip=${IP}" >> $GITHUB_OUTPUT
-          echo "URL=http://${IP}:4173" >> $GITHUB_ENV
-          echo "Runner IP: ${IP}"
+          # The site only runs without a backend on a host that isn't localhost, so use the runner's address.
+          URL="http://$(hostname -I | awk '{print $1}'):4173"
+          echo "URL=$URL" >> "$GITHUB_ENV"
+          (cd client && nohup npx vite preview --port 4173 --host 0.0.0.0 > /tmp/preview.log 2>&1 &)
+          curl -sf --retry 20 --retry-delay 1 --retry-connrefused "$URL" > /dev/null
 
-      - name: Accessibility audit (axe-core)
+      - name: Accessibility (axe-core)
         run: node scripts/audit-a11y.js
 
-      - name: Per-page meta + canonical audit
+      - name: Titles, descriptions, overflow, console errors
         run: node scripts/audit-polish.js
 
-      - name: Static-only mode audit
+      - name: Every route without a backend
         run: node scripts/audit-static-only.js
 
-      - name: SPA 404 catch-all check
+      - name: Unknown URLs show the 404 page
         run: node scripts/check-404.js
 
-      - name: Stop preview
-        if: always()
-        run: pkill -f "vite preview" || true
+      - name: Lighthouse
+        run: node scripts/audit-lighthouse.js

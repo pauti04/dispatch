@@ -2,7 +2,7 @@
 
 Step-by-step for getting a custom sender domain (`dispatch@yourdomain.com`) working through Resend, with proper DKIM, SPF, and DMARC so emails land in the inbox instead of spam.
 
-**Timing:** Can be deferred to launch day, but allow 24-48h for DNS to propagate before you depend on the new sender. Do it a few days before Show HN if you want a custom From address by launch.
+**Timing:** Required before anyone but you can get email. Allow 24-48h for DNS to propagate.
 
 **Cost:** Free if you already own a domain. Domain registration is $10-15/year.
 
@@ -10,7 +10,7 @@ Step-by-step for getting a custom sender domain (`dispatch@yourdomain.com`) work
 
 ## 0. Why this matters
 
-Resend's default sender (`onboarding@resend.dev`) works fine for dev and the first few hundred emails. Three reasons to move to a custom domain before scale:
+Resend's default sender (`onboarding@resend.dev`) only delivers to the address you signed up to Resend with. Any other recipient gets a 403, including the sign-in link. Beyond that:
 
 1. **Deliverability.** Shared domains get spam-flagged when other senders abuse them. Your own domain is your own reputation.
 2. **Brand.** `Dispatch <dispatch@yourdomain.com>` is the right From line. `onboarding@resend.dev` is "this is a demo."
@@ -160,9 +160,9 @@ Check:
 - [ ] Lands in inbox, not spam
 - [ ] Subject shows the dynamic subject line (not "no subject")
 - [ ] Sender shows `Dispatch <dispatch@yourdomain.com>` (not "dispatch via resend.dev")
-- [ ] Brief renders correctly — table layout intact, gold accents visible, links work
+- [ ] Brief renders correctly — table layout intact, red accents visible, links work
 - [ ] On iPhone, masthead doesn't overflow the screen
-- [ ] In Outlook, the gold background is visible (Outlook strips some background colors)
+- [ ] In Outlook, the paper background is visible (Outlook strips some background colors)
 - [ ] "View in browser" link works (uses signed view token, so the recipient is authenticated via the URL)
 - [ ] One-click unsubscribe works
 

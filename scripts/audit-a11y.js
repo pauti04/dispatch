@@ -5,27 +5,38 @@
 // Usage:  URL=https://dispatch-six-rho.vercel.app node scripts/audit-a11y.js
 import { chromium } from "playwright";
 import { AxeBuilder } from "@axe-core/playwright";
+import { pool } from "./pool.js";
 
 const URL = process.env.URL || "https://dispatch-six-rho.vercel.app";
 const ROUTES = [
-  "/", "/demo", "/showcase", "/today", "/about", "/manifesto", "/press",
+  "/", "/stack", "/demo", "/showcase", "/today", "/about", "/manifesto", "/press",
   "/say-hi", "/changelog", "/discover", "/privacy", "/terms", "/early",
   "/signup", "/login", "/account", "/saved", "/streak", "/referrals",
-  "/search", "/archive", "/edition/test", "/finance", "/ai-research",
+  "/search", "/archive", "/edition/2026-05-19", "/edition/test", "/try", "/finance", "/ai-research",
   "/this-does-not-exist",
 ];
 
 const allViolations = [];
+const loadFailures = [];
 
 const browser = await chromium.launch();
 console.log(`A11y audit of ${URL}\n`);
 
-for (const path of ROUTES) {
+await pool(ROUTES, 4, async (path) => {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await ctx.newPage();
   try {
     await page.goto(`${URL}${path}`, { waitUntil: "networkidle", timeout: 20_000 });
     await page.waitForTimeout(400);
+    // Text that is still fading in fails the contrast rule, so let one-off animations finish.
+    await page.evaluate(() =>
+      Promise.allSettled(
+        document
+          .getAnimations()
+          .filter((a) => a.effect.getComputedTiming().iterations !== Infinity)
+          .map((a) => a.finished)
+      )
+    );
     const { violations } = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"])
       .analyze();
@@ -47,11 +58,12 @@ for (const path of ROUTES) {
       `${sigil} ${path.padEnd(34)} crit=${sev.critical} ser=${sev.serious} mod=${sev.moderate} min=${sev.minor}`
     );
   } catch (err) {
+    loadFailures.push(path);
     console.log(`✗ ${path.padEnd(34)} LOAD FAIL ${err.message.slice(0, 80)}`);
   } finally {
     await ctx.close();
   }
-}
+});
 
 await browser.close();
 
@@ -62,6 +74,10 @@ console.log(`\nTotal violations: ${allViolations.length}\n`);
 const blocking = allViolations.filter((v) => v.impact === "critical" || v.impact === "serious");
 if (blocking.length > 0) {
   console.log(`\nBLOCKING (critical + serious): ${blocking.length}`);
+  process.exitCode = 1;
+}
+if (loadFailures.length > 0) {
+  console.log(`\nNOT AUDITED (failed to load): ${loadFailures.join(", ")}`);
   process.exitCode = 1;
 }
 

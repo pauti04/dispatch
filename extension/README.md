@@ -1,27 +1,22 @@
 # Dispatch · Tech — Chrome new-tab extension
 
-Every new tab opens today's Dispatch brief.
+Every new tab opens the latest public Dispatch edition.
 
-## Install (dev / unpacked)
+## Install (unpacked)
 
 1. Open `chrome://extensions/`
 2. Toggle **Developer mode** (top right)
 3. Click **Load unpacked**
 4. Select this `extension/` folder
-5. Open a new tab — today's Dispatch sample renders
+5. Open a new tab
 
 ## Configure
 
-By default the extension hits `http://localhost:5180/api/sample`. To point it at your deployed Dispatch, click **Settings** in the masthead and paste your API URL (e.g. `https://your-dispatch.onrender.com`).
+With no settings, the extension reads the public editions: first from the repository's `editions` branch, then from the copy bundled with the site. To use your own backend, click **Settings** in the masthead and paste its URL (e.g. `https://your-dispatch.onrender.com`). Leave the field empty to go back.
 
-The URL is stored in localStorage scoped to the new-tab page.
-
-## What it shows
-
-The same "Today's sample" edition the public `/today` page shows — default ML / Web / Infra / Open-source beats, cached server-side for 6 hours.
+The URL is kept in localStorage, scoped to the new-tab page.
 
 ## Notes
 
-- Manifest v3. Tested on Chrome.
-- No tracking, no auth — anonymous read of the public sample endpoint.
-- Future: pull from the user's personalized `/api/me/today` once the user has signed in (would need extension auth via cookie permissions).
+- Manifest v3.
+- No tracking and no sign-in.

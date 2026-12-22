@@ -11,20 +11,21 @@ import {
 import { requireAuth, clearSessionCookie, signEditionViewToken } from "../auth.js";
 import { publicUser } from "./auth.js";
 import { generateBrief } from "../brief.js";
-import { sendBriefEmail } from "../email.js";
+import { MAIL_DIR, sendBriefEmail } from "../email.js";
 import { getTrendingSkillsForUser } from "../skills.js";
-import { getStreakForUser, searchUserEditions } from "../db.js";
+import { getStreakForUser, searchUserEditions, isKnownTimezone } from "../db.js";
+import { asyncRoute } from "../async-route.js";
 
 const router = Router();
 
 router.use(requireAuth);
 
-router.get("/", async (req, res) => {
+router.get("/", asyncRoute(async (req, res) => {
   const user = await getUserById(req.userId);
   if (!user) return res.status(404).json({ error: "not found" });
   const prefs = await getPrefs(req.userId);
   res.json({ user: publicUser(user), prefs });
-});
+}));
 
 const patchSchema = z.object({
   name: z.string().max(120).optional(),
@@ -34,7 +35,7 @@ const patchSchema = z.object({
   status: z.enum(["active", "paused"]).optional(),
   role: z.string().max(64).optional(),
   skill_level: z.enum(["beginner", "intermediate", "advanced", "expert"]).optional(),
-  paused_until: z.string().nullable().optional(),
+  paused_until: z.string().datetime({ offset: true }).nullable().optional(),
   handle: z.string().min(2).max(32).regex(/^[a-z0-9_-]+$/i).nullable().optional(),
   topics: z.array(z.string()).min(1).optional(),
   depth: z.enum(["skim", "standard", "deep"]).optional(),
@@ -42,11 +43,14 @@ const patchSchema = z.object({
   topic_weights: z.record(z.string(), z.number().min(1).max(5)).optional(),
 });
 
-router.patch("/", async (req, res) => {
+router.patch("/", asyncRoute(async (req, res) => {
   const parsed = patchSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "invalid input", details: parsed.error.flatten() });
 
   const { topics, depth, exclude_topics, topic_weights, ...userPatch } = parsed.data;
+  if (userPatch.timezone && !(await isKnownTimezone(userPatch.timezone))) {
+    return res.status(400).json({ error: "unknown timezone" });
+  }
 
   if (Object.keys(userPatch).length) {
     await updateUser(req.userId, userPatch);
@@ -58,13 +62,13 @@ router.patch("/", async (req, res) => {
   const user = await getUserById(req.userId);
   const prefs = await getPrefs(req.userId);
   res.json({ user: publicUser(user), prefs });
-});
+}));
 
-router.delete("/", async (req, res) => {
+router.delete("/", asyncRoute(async (req, res) => {
   await deleteUser(req.userId);
   clearSessionCookie(res);
   res.json({ ok: true });
-});
+}));
 
 router.get("/search", async (req, res) => {
   try {
@@ -106,12 +110,21 @@ router.post("/test-send", async (req, res) => {
     if (!prefs || !prefs.topics?.length)
       return res.status(400).json({ error: "set your topics first" });
 
-    const brief = await generateBrief({ topics: prefs.topics, depth: prefs.depth });
+    const brief = await generateBrief({
+      userId: req.userId,
+      endpoint: "test_send",
+      role: user.role,
+      skillLevel: user.skill_level,
+      domains: prefs.topics,
+      depth: prefs.depth,
+      excludeTopics: prefs.exclude_topics,
+      topicWeights: prefs.topic_weights,
+    });
     // Test sends are ephemeral — don't persist so they don't claim today's daily slot
     const slug = crypto.randomBytes(6).toString("base64url");
     const viewToken = signEditionViewToken(slug, req.userId);
     await sendBriefEmail({ user, brief, slug, viewToken });
-    res.json({ ok: true });
+    res.json({ ok: true, outbox: MAIL_DIR ? "/api/outbox" : null });
   } catch (err) {
     console.error("test-send error:", err);
     res.status(500).json({ error: String(err.message || err) });

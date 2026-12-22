@@ -4,17 +4,17 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ['"DM Serif Display"', "Georgia", "serif"],
-        serif: ['"Crimson Pro"', "Georgia", "serif"],
-        sans: ['"Inter"', "system-ui", "sans-serif"],
+        display: ["var(--font-head)"],
+        serif: ["var(--font-body)"],
+        sans: ["var(--font-sans)"],
         mono: ['"JetBrains Mono"', "ui-monospace", "monospace"],
       },
       colors: {
-        ink: "#0d0c0a",
-        paper: "#f4ecdc",
-        muted: "#a89c84",
-        gold: "#c9a14a",
-        rule: "#3a3530",
+        paper: "#eeeae0",
+        ink: { DEFAULT: "#1b1a17", dim: "#3a3731" },
+        muted: "#5d584d",
+        spot: "#8f1d14",
+        rule: "#aaa495",
       },
     },
   },

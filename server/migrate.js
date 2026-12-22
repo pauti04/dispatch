@@ -1,45 +1,51 @@
-import { neon } from "@neondatabase/serverless";
 import { readdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import dotenv from "dotenv";
+import { pool } from "./db.js";
 
-dotenv.config();
+const MIGRATIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), "migrations");
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const MIGRATIONS_DIR = join(__dirname, "migrations");
+/** Applies pending migrations in order, each in its own transaction. Returns the names applied. */
+export async function migrate({ log = console.log } = {}) {
+  if (!pool) throw new Error("DATABASE_URL missing");
+  const client = await pool.connect();
+  const applied = [];
+  try {
+    await client.query(`create table if not exists _migrations (
+      name text primary key,
+      applied_at timestamptz not null default now()
+    )`);
+    const { rows } = await client.query("select name from _migrations");
+    const done = new Set(rows.map((r) => r.name));
+    const files = (await readdir(MIGRATIONS_DIR)).filter((f) => f.endsWith(".sql")).sort();
 
-async function main() {
-  if (!process.env.DATABASE_URL) {
-    console.error("❌ DATABASE_URL missing");
-    process.exit(1);
-  }
-  const sql = neon(process.env.DATABASE_URL);
-
-  await sql`create table if not exists _migrations (
-    name text primary key,
-    applied_at timestamptz not null default now()
-  )`;
-
-  const applied = new Set((await sql`select name from _migrations`).map((r) => r.name));
-  const files = (await readdir(MIGRATIONS_DIR)).filter((f) => f.endsWith(".sql")).sort();
-
-  for (const f of files) {
-    if (applied.has(f)) {
-      console.log(`· skipping ${f} (already applied)`);
-      continue;
+    for (const f of files) {
+      if (done.has(f)) continue;
+      const body = await readFile(join(MIGRATIONS_DIR, f), "utf8");
+      try {
+        await client.query("begin");
+        await client.query(body);
+        await client.query("insert into _migrations (name) values ($1)", [f]);
+        await client.query("commit");
+      } catch (err) {
+        await client.query("rollback");
+        throw new Error(`migration ${f} failed: ${err.message}`, { cause: err });
+      }
+      applied.push(f);
+      log(`applied ${f}`);
     }
-    const body = await readFile(join(MIGRATIONS_DIR, f), "utf8");
-    console.log(`→ applying ${f}`);
-    // Neon serverless only supports tagged-template; for raw SQL use the .query() form
-    await sql.unsafe(body);
-    await sql`insert into _migrations (name) values (${f})`;
-    console.log(`✓ applied ${f}`);
+  } finally {
+    client.release();
   }
-  console.log("done.");
+  return applied;
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  migrate()
+    .then((applied) => console.log(applied.length ? "done." : "already up to date."))
+    .catch((err) => {
+      console.error(err.message);
+      process.exitCode = 1;
+    })
+    .finally(() => pool?.end());
+}

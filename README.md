@@ -5,22 +5,20 @@
 # Dispatch
 
 **An AI-curated daily morning brief for working developers.**
-Editorial voice. Career-grounded curation. Five minutes, five things, four hundred ignored.
+Editorial voice. Career-grounded curation. A handful of stories out of about a hundred.
 
 [![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite&logoColor=white&style=flat-square)](https://vitejs.dev)
 [![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=000&style=flat-square)](https://react.dev)
 [![Tailwind](https://img.shields.io/badge/Tailwind-3-06B6D4?logo=tailwindcss&logoColor=white&style=flat-square)](https://tailwindcss.com)
 [![Express](https://img.shields.io/badge/Express-4-000000?logo=express&logoColor=white&style=flat-square)](https://expressjs.com)
-[![Postgres](https://img.shields.io/badge/Postgres-Neon-336791?logo=postgresql&logoColor=white&style=flat-square)](https://neon.tech)
-[![OpenAI](https://img.shields.io/badge/OpenAI-gpt--4o--mini-412991?logo=openai&logoColor=white&style=flat-square)](https://platform.openai.com)
+[![Postgres](https://img.shields.io/badge/Postgres-any%20host-336791?logo=postgresql&logoColor=white&style=flat-square)](https://www.postgresql.org)
+[![Model](https://img.shields.io/badge/model-Gemini%20or%20OpenAI-412991?style=flat-square)](#one-command-demo)
 [![Resend](https://img.shields.io/badge/Resend-email-000000?style=flat-square)](https://resend.com)
 [![Sentry](https://img.shields.io/badge/Sentry-observability-362D59?logo=sentry&logoColor=white&style=flat-square)](https://sentry.io)
 [![PostHog](https://img.shields.io/badge/PostHog-analytics-1D4AFF?logo=posthog&logoColor=white&style=flat-square)](https://posthog.com)
 [![Expo](https://img.shields.io/badge/Expo-mobile-000020?logo=expo&logoColor=white&style=flat-square)](https://expo.dev)
-[![Tests](https://img.shields.io/badge/tests-41%20passing-3FB950?logo=vitest&logoColor=white&style=flat-square)](server/tests)
+[![Tests](https://img.shields.io/badge/tests-140%20passing-3FB950?logo=vitest&logoColor=white&style=flat-square)](server/tests)
 [![CI](https://github.com/pauti04/dispatch/actions/workflows/ci.yml/badge.svg)](https://github.com/pauti04/dispatch/actions/workflows/ci.yml)
-[![A11y](https://img.shields.io/badge/a11y-0%20violations-3FB950?style=flat-square)](scripts/audit-a11y.js)
-[![Best Practices](https://img.shields.io/badge/lighthouse%20BP-100-3FB950?style=flat-square)](scripts/audit-lighthouse.js)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE)
 
 </div>
@@ -29,16 +27,25 @@ Editorial voice. Career-grounded curation. Five minutes, five things, four hundr
 
 ## What it looks like
 
-> The product is a newspaper, redrawn for software. Ink (#0d0c0a) on cream, gold accents, double-ruled mastheads, "Vol. I · No. xxxx" issue numbering. Print typography on the screen.
+> The product is a newspaper, redrawn for software: a blackletter nameplate, black ink on newsprint with one red, ruled columns, datelines, and numbered issues.
 
 ![Streaming brief generation](screenshots/streaming.gif)
 
-*Role-first onboarding → live streaming brief generation via Server-Sent Events. From submit to first headline is ~800ms.*
+*Role-first onboarding, then a brief that streams in over Server-Sent Events as it is written. Recorded in December 2026 on the local demo; the wait for the model plays at four times its real speed.*
+
+---
+
+## Status
+
+- **Live:** the [public site](https://dispatch-six-rho.vercel.app) with the published editions, an archive, and the [stack check](https://dispatch-six-rho.vercel.app/stack). It runs with no backend.
+- **Built and tested, not deployed:** accounts, personal editions, email delivery, audio, search, and the mobile app. They need the server in `server/`, a Postgres database, and API keys.
+- **Subscribers:** none. This is a portfolio project that is ready to launch, not a launched one.
 
 ---
 
 ## Table of contents
 
+- [Status](#status)
 - [What it is](#what-it-is)
 - [The annotated demo](#the-annotated-demo)
 - [By the numbers](#by-the-numbers)
@@ -59,10 +66,12 @@ Dispatch is a solo-built end-to-end product. The wedge:
 
 | Pillar | What it means |
 |---|---|
-| **Editorial brand, not a SaaS dashboard** | DM Serif Display + Crimson Pro, ink/cream/gold, double-ruled mastheads, issue numbering. Looks like a newspaper because it *is* a newspaper. |
-| **Career-grounded curation, not entertainment-grounded** | Every story carries a "why it matters" line tied to the reader's role + the actual hiring signal underneath (pulled from monthly HN "Who is hiring" + Layoffs.fyi). |
-| **Voice over volume** | The brief picks five things and ignores four hundred. *The Editor's Take* field forces the model to commit to a position. 25+ explicit BAD/GOOD voice examples in the prompt — the voice gets sharper every week as real failure modes get catalogued. |
-| **Less, on purpose** | No doomscroll. No infinite feed. No ads. Five minutes, one email per weekday, then the product is over until tomorrow. |
+| **Editorial brand, not a SaaS dashboard** | Blackletter nameplate, condensed Caslon headlines, ruled columns, one red, issue numbering. Looks like a newspaper because it *is* a newspaper. |
+| **Career-grounded curation, not entertainment-grounded** | Stories carry a "why it matters" line tied to the reader's role, unless the fact check cuts it. The month's HN "Who is hiring" thread is background for the writer. |
+| **Voice over volume** | The brief picks a handful of stories out of about a hundred. *The Editor's Take* field makes the model commit to a position. The prompt carries 21 good and bad voice examples, and code checks each draft against the house rules. |
+| **Read first, then write** | Every article is opened before it is written about. A second pass compares each claim with the article, and code checks the quoted passage and the numbers. |
+| **Your versions, not just the news** | `/stack` takes the tools and versions you run and says which need an upgrade, by when, why, and which goes first, from public records and with no language model. |
+| **Less, on purpose** | No doomscroll. No infinite feed. No ads. Five minutes, one edition per weekday, then the product is over until tomorrow. |
 
 ---
 
@@ -72,58 +81,46 @@ Dispatch is a solo-built end-to-end product. The wedge:
 <img src="screenshots/03-demo-annotated.png" alt="The annotated demo page" width="100%" />
 </div>
 
-`/demo` is the canonical front door. A real Dispatch edition rendered with editorial callouts that teach the reader the craft of the page as they scroll — Lede, Editor's Note, Editor's Pick, Pull Quote, Why-it-matters line. Ends with a "what just happened" reveal showing pool-size + generation time + subscribe CTA.
-
-New visitors see VALUE before being asked for commitment.
+`/demo` renders the latest public edition with callouts that explain each part of the page as you scroll: the lede, the editor's note, the editor's pick, the pull quote, and the why-it-matters line. `/today` is the same edition without the notes.
 
 ---
 
 ## By the numbers
 
-<div align="center">
+| Metric | Count | Where to check |
+|---|:---:|---|
+| News sources | 5, plus the hiring thread | `server/sources.js` |
+| Frontend routes | 32 | `client/src/App.jsx` |
+| HTTP endpoints | 60+ | `server/server.js`, `server/routes/` |
+| Database migrations | 19 | `server/migrations/` |
+| Tests | 140 (116 unit, 24 on a real Postgres) | `server/tests/` |
+| Models | 3 kinds | Writer and judge, embeddings, speech. Public editions use `gemini-3.5-flash-lite` and `gemini-embedding-001`; the server defaults to `gpt-4o-mini`, `text-embedding-3-small`, and `gpt-4o-mini-tts` |
+| Writer prompt, before and after the pre-filter | 13,923 to 8,855 tokens (36% smaller) | counted with the `o200k_base` tokenizer on the pool for December 21, 2026, before article text was added to the prompt |
+| Initial JavaScript | 66 KB gzipped | `npm run build` in `client/` |
 
-| Metric | Count |
-|:---:|:---:|
-| **Build waves shipped** | 14 (A–N + Wave M strategic) |
-| **DB migrations** | 19 |
-| **Frontend routes** | 30+ (24 SPA + 6 SSR'd for crawlers) |
-| **Backend endpoints** | 40+ |
-| **Content sources** | 8 |
-| **LLM models in play** | 6 |
-| **Ship surfaces** | 3 (web + Expo mobile + Chrome MV3 extension) |
-| **OpenAI cost at 100 users** | ~$15/mo |
-| **Initial JS bundle** | 66 KB gzipped (route-level code-splitting via React.lazy) |
-
-</div>
-
-The 8 sources: HackerNews · GitHub Trending · Lobsters · Reddit · arXiv · Show HN · Who's Hiring · Layoffs.fyi.
-
-The 6 LLM models: writer (gpt-4o-mini) · LLM-as-judge · embeddings (text-embedding-3-small) · TTS (gpt-4o-mini-tts) · editor's-pick deep-dive · A/B prompt variants.
+The sources: HackerNews, GitHub Trending, Lobsters, arXiv, and Show HN. The month's "Who is hiring" thread is context for the career angle, not a source of stories.
 
 ---
 
 ## Quality bar
 
-Four audit scripts in [`scripts/`](scripts/) run on every push. Live URL today:
+[CI](.github/workflows/ci.yml) runs all of this on every push and pull request:
 
-| Audit | Coverage | Result |
-|---|---|---|
-| **Accessibility** ([`audit-a11y.js`](scripts/audit-a11y.js)) | axe-core WCAG 2.1 AA against 25 routes | **0 critical · 0 serious · 0 moderate** |
-| **Meta + canonical** ([`audit-polish.js`](scripts/audit-polish.js)) | Per-page `<title>`, description, OG, Twitter, canonical across 10 routes × desktop + mobile | **0 issues** |
-| **Static-only degradation** ([`audit-static-only.js`](scripts/audit-static-only.js)) | Every authed route gracefully renders `<DemoModeNotice>` instead of leaking raw errors when no backend is configured | **30 / 30 clean** (0 console errors, 0 phantom `/api/*` 404s) |
-| **SPA 404 catch-all** ([`check-404.js`](scripts/check-404.js)) | Verifies unknown URLs render `<NotFound>` instead of falling back to Landing | **5 / 5 pass** |
-| **Lighthouse** ([`audit-lighthouse.js`](scripts/audit-lighthouse.js)) | Performance / A11y / Best Practices / SEO on 5 key routes | **Best Practices 100/100 everywhere** · Perf 84–94 · LCP 2.9–3.4s · CLS ≤ 0.001 · TBT 0ms |
+| Check | What it covers |
+|---|---|
+| **Server tests** | The real Express app on a real Postgres, with stand-ins for OpenAI, Resend, and the news sites: signup, the morning run, retries, streaming, sharing, search, unsubscribe, account deletion |
+| **Migrations** | Every migration against an empty database, then a script that deletes an account and looks for leftovers |
+| **Accessibility** ([`audit-a11y.js`](scripts/audit-a11y.js)) | axe-core, WCAG 2.1 AA, 28 routes. Fails on any critical or serious violation |
+| **Page audit** ([`audit-polish.js`](scripts/audit-polish.js)) | Title, description, social tags, console errors, and mobile overflow on 13 routes |
+| **No-backend audit** ([`audit-static-only.js`](scripts/audit-static-only.js)) | 32 routes with no server: pages that need an account must say so, with no raw errors |
+| **404 check** ([`check-404.js`](scripts/check-404.js)) | Unknown URLs show the 404 page |
+| **Lighthouse** ([`audit-lighthouse.js`](scripts/audit-lighthouse.js)) | 6 routes. Fails below 100 for best practices or 95 for accessibility |
 
 ```bash
-# Reproduce against the live URL:
-URL=https://dispatch-six-rho.vercel.app node scripts/audit-a11y.js
-URL=https://dispatch-six-rho.vercel.app node scripts/audit-polish.js
-URL=https://dispatch-six-rho.vercel.app node scripts/audit-static-only.js
-URL=https://dispatch-six-rho.vercel.app node scripts/check-404.js
-URL=https://dispatch-six-rho.vercel.app node scripts/audit-lighthouse.js
+# Run an audit against the live site
+npm ci --prefix scripts && (cd scripts && npx playwright install chromium)
+node scripts/audit-a11y.js
 ```
-
-Plus 41 unit tests in `server/` (vitest, runs in CI on every push).
 
 ---
 
@@ -135,10 +132,10 @@ Plus 41 unit tests in `server/` (vitest, runs in CI on every push).
 
 **Frontend**
 - Vite + React 18 + Tailwind
-- React Router (30+ routes, 6 SSR'd)
-- PWA with maskable icon
-- Inter / Crimson Pro / DM Serif Display
-- SSE EventSource for streaming briefs
+- React Router, code-split per route
+- Installable as a PWA
+- Manufacturing Consent, Libre Caslon Condensed, Newsreader, Libre Franklin
+- Server-Sent Events for streaming briefs
 
 **Backend**
 - Express on Node
@@ -151,17 +148,18 @@ Plus 41 unit tests in `server/` (vitest, runs in CI on every push).
 <td valign="top" width="50%">
 
 **Database**
-- Neon Postgres (serverless)
-- 19 migrations
+- Postgres 13+ on any host
+- 19 migrations, one transaction each
 - tsvector full-text search
 - JSONB for edition data + attribution
 - All FKs cascade correctly on user delete
 
 **AI / LLMs**
-- gpt-4o-mini for writer + judge + deep-dive
-- text-embedding-3-small pre-filter (cuts cost ~70%)
-- gpt-4o-mini-tts for audio editions
-- A/B prompt variants in `prompt_variants` registry
+- One client for OpenAI or Gemini, chosen by environment variables
+- Writer, judge, and deep-dive calls with a rate limiter
+- Embeddings pre-filter
+- Audio from OpenAI, or the browser's own voice
+- Weighted prompt variants, compared by judge score
 - LLM-as-judge scoring → `brief_scores`
 
 </td>
@@ -172,17 +170,17 @@ Plus 41 unit tests in `server/` (vitest, runs in CI on every push).
 **Email + delivery**
 - Resend with table-based HTML
 - Plain-text fallback for every template
-- Custom-domain DKIM/SPF/DMARC docs
-- Hourly cron handles per-timezone delivery
-- Idempotent via `(user_id, edition_date)` constraint
+- One-click unsubscribe headers
+- Hourly job sends at each reader's local time
+- One edition per reader per day, enforced by the database
+- Failed sends are retried
 
 </td>
 <td valign="top">
 
 **Mobile + extension**
 - Expo (React Native) — magic-link auth, brief screen, Expo push
-- Chrome MV3 new-tab override extension
-- Both share the same backend API
+- Chrome MV3 new-tab extension that shows the public edition
 - Slack OAuth + daily channel poster
 
 </td>
@@ -194,87 +192,111 @@ Plus 41 unit tests in `server/` (vitest, runs in CI on every push).
 ## Architecture
 
 ```
-                          ┌────────────────────────────────────────┐
-   visitor ──► / ───────► │ Landing → /demo (annotated edition)    │
-                          │   │                                    │
-                          │   ▼                                    │
-                          │ /try (role + skill + beats)            │
-                          │   │  POST /api/brief/stream (SSE)      │
-                          │   ▼                                    │
-                          │ /signup → /verify → /account           │
-                          └────────────────────────────────────────┘
-
-  Server (Render)                                       Cron (Render)
-  ┌─────────────────────────┐                     ┌───────────────────┐
-  │ Express                 │                     │ runDispatchHour() │
-  │  /api/brief, sample,    │ ◄───────────────────┤  every hour       │
-  │  auth, me, editions,    │                     │ runWeeklyReview() │
-  │  admin, slack, push,    │                     │  Sunday 09:00     │
-  │  feed, OG, TTS          │                     └───────────────────┘
-  │                         │                     ┌───────────────────┐
-  │ generateBrief() →       │ ──────────────────► │ Resend            │
-  │  fetchSourcePool        │                     │  daily email +    │
-  │  prefilter (embeddings) │                     │  weekly digest    │
-  │  moderate               │                     └───────────────────┘
-  │  GPT writer (variant)   │                     ┌───────────────────┐
-  │  hydrate                │ ──────────────────► │ Neon Postgres     │
-  │  scoreBriefAsync()      │                     │  19 migrations    │
-  └─────────────────────────┘                     └───────────────────┘
+  PUBLIC EDITION, no server
+  ┌──────────────────────┐   commits JSON   ┌───────────────────┐   fetched by   ┌──────────────┐
+  │ GitHub Actions       │ ───────────────► │ `editions` branch │ ─────────────► │ the site     │
+  │ weekdays, 10:30 UTC  │                  │ index, one file   │                │ (Vercel),    │
+  │ publish-edition.js   │                  │ per role, RSS     │                │ extension    │
+  └──────────┬───────────┘                  └───────────────────┘                └──────────────┘
+             │
+             ▼
+  THE EDITOR (server/brief.js), shared by both paths
+  fetch sources ► merge duplicates ► moderate ► rank by beat ► read articles ► write ► check facts ► judge
+             ▲
+             │
+  ┌──────────┴───────────┐                  ┌───────────────────┐
+  │ Express server       │ ◄──────────────► │ Postgres          │
+  │ accounts, streaming, │                  └───────────────────┘
+  │ hourly morning run   │ ───────────────► Resend (email), Expo push, Slack
+  └──────────────────────┘
+  PERSONAL EDITIONS, needs the server
 ```
 
 ---
 
 ## Interesting choices
 
-### 🎙 Editor voice is the moat, not features
+### The editor's voice is enforced, not requested
 
-The prompt has 25+ explicit BAD/GOOD example pairs for what the editor's voice should and shouldn't sound like. A signature **"The Editor's Take"** field forces the model to commit to a position every brief. Hard to clone in a weekend because it's not feature-shaped — it's accumulated specific-failure-mode tuning.
+The prompt carries 21 good and bad examples of how the editor should sound, and a field called "The Editor's Take" that makes the model commit to a position. Then plain code ([`brief-check.js`](server/brief-check.js)) checks the draft: no banned phrases, no exclamation marks, no lines copied from the prompt's own examples. A draft that fails goes back once with the list of problems, and the better of the two runs.
 
-### 💰 Embeddings pre-filter cut OpenAI cost ~70%
+### It has to read the article first
 
-Before the writer call, the source pool (~110 clusters) gets cosine-ranked against the user's beats via `text-embedding-3-small`. Only the top 30 reach the writer model. At 1k users: ~$50/mo vs. ~$200/mo with no pre-filter. Caches beat-embeddings + cluster-title-embeddings in-memory LRU.
+An earlier version wrote from headlines and scores, and called a Git release with breaking changes ahead "standard maintenance". Now [`articles.js`](server/articles.js) opens every linked page before the writing starts, respecting robots.txt, and a story whose page can't be read is left out. Then [`fact-check.js`](server/fact-check.js) runs a second pass that must quote the passage behind each story. Code confirms the passage is in the article and that no number was made up. A third read marks words the sources don't support, and those lines are repaired or cut. What can't be supported doesn't run, and a day with one real story gets a one-story edition.
 
-### 🔗 Cross-source deduplication, not a feed of feeds
+### Quotes have to be real
 
-The same story often shows up on HN, GitHub Trending, Lobsters, and Reddit. URL canonicalization clusters them into one card with stacked source tags. The brief never repeats a story.
+An edition can feature a comment from the discussion under the commenter's name. The model is not trusted with that: the quote runs only if it matches what that person wrote in the thread.
 
-### 📊 LLM-as-judge for drift detection
+### Rank first, write second
 
-Every brief gets a second pass through gpt-4o-mini that scores it 1–5 on coherence, career-relevance, and voice-fidelity. Scores join with a `prompt_variants` registry for A/B testing the prompt itself — winning variants get promoted to default after 100+ scored briefs per variant.
+The day's stories are ranked against the reader's beats with `text-embedding-3-small`, and only the closest 30 go into the writer's prompt. That made the prompt 36% smaller on the pool measured above, and leaves more room for the text of each article. If the embeddings call fails, the writer gets the whole pool and the brief still ships.
 
-### ⚡ Streaming SSE generation, not a 10-second wait
+### The stack check uses no model
 
-`/api/brief/stream` is a Server-Sent Events endpoint. The client `EventSource` parser consumes deltas and renders them live in an editorial "Live · composing" pane. From submit to first headline is ~800ms vs. ~8s for the non-streaming variant.
+[`stack.js`](client/src/lib/stack.js) reads a list, a `package.json`, a `composer.json`, or a lockfile, and looks each version up in endoflife.date, OSV.dev, npm, PyPI, and Packagist from the reader's own browser. It turns 41 advisories against one package into one line, "Upgrade Next.js 15.2.0 to 15.5.31", and looks up the target too, so a fix with a hole of its own is not the advice. Whatever it could not check, it lists as not checked.
 
-### 🔑 Magic-link auth without a sessions table
+[`upgrade-order.js`](client/src/lib/upgrade-order.js) then works out how the upgrades fit together. Tools publish which versions of each other they support: Laravel 12 takes PHP 8.2 to 8.5, and Laravel 13 needs 8.3 or newer. So for Laravel 12 on PHP 8.2 it says PHP 8.5, not the newer 8.6, and puts PHP ahead of Laravel 13. [`check-upgrade-order.js`](scripts/check-upgrade-order.js) tests that by following the advice on random stacks built from the real support tables, in every order it allows. Over 1,200 stacks that work today, none of the 2,938 steps broke a pair of tools that worked. The earlier version, which judged each tool alone, broke one in 40% of its steps.
 
-Signed JWT in an HTTP-only cookie. No passwords. No sessions table. No password reset flow. Three endpoints: `/auth/request`, `/auth/verify`, `/auth/logout`.
+### Cross-source deduplication
+
+The same story often shows up on HN, Lobsters, and GitHub Trending. URLs are reduced to a canonical form, so it becomes one card with links to each discussion.
+
+### A second model keeps score
+
+Every brief is scored from 1 to 5 on coherence, career relevance, and voice by a second model call. Scores are stored with the prompt variant that wrote the brief, so two versions of the prompt can be compared. There is no significance test and nothing is promoted automatically.
+
+### Streaming over a POST
+
+`/api/brief/stream` sends the draft as Server-Sent Events while it is written. `EventSource` can only make GET requests, so the client parses the event stream from a `fetch` body. When the reader leaves, the server cancels the OpenAI call.
+
+### Sign-in without a sessions table
+
+A magic link sets a signed token in an HTTP-only cookie. No passwords, no sessions table, no reset flow.
 
 ---
 
 ## Local development
 
-You'll need three external accounts (all free tier):
+### One-command demo
 
-1. **Neon** — Postgres. Create a project, copy the pooled connection string.
-2. **Resend** — transactional email. Create an account, copy the API key.
-3. **OpenAI** — API key for the writer + embeddings + TTS.
+Runs everything on your machine: a database, the API, and the site. It needs Node 20+, Postgres installed, and one API key. A [free Gemini key](https://aistudio.google.com/apikey) is enough.
 
 ```bash
-# Backend
-cd server
-cp .env.example .env   # fill in DATABASE_URL, RESEND_API_KEY, OPENAI_API_KEY, JWT_SECRET, CRON_SECRET
-npm install
-npm run migrate
-npm run dev            # http://localhost:5180
+GEMINI_API_KEY=... scripts/demo.sh     # http://localhost:5173
+```
 
-# Frontend (new terminal)
+Sign up with any address; the sign-in link appears on the page, and every email lands in a local mailbox at `/api/outbox`. "Read today's edition now" on the account page writes a personal edition from today's stories. Sign in as `editor@dispatch.test` for the admin dashboard. [`docs/demo-script.md`](docs/demo-script.md) is a five-minute walkthrough.
+
+### Piece by piece
+
+The site alone needs nothing but Node 20 or newer:
+
+```bash
 cd client
 npm install
 npm run dev            # http://localhost:5173
 ```
 
-> **Dev tip:** with `RESEND_API_KEY` unset, `/api/auth/request` returns the magic link directly in the JSON response so you can finish the loop without a real email.
+For accounts, personal editions, and email, run the server too. It needs a Postgres database and an API key: [OpenAI](https://platform.openai.com) with credit, or Gemini through [`scripts/use-gemini.sh`](scripts/use-gemini.sh). A [Resend](https://resend.com) key is optional.
+
+```bash
+cd server
+cp .env.example .env   # fill in DATABASE_URL, OPENAI_API_KEY, JWT_SECRET, CRON_SECRET
+npm install
+npm run migrate
+npm run dev            # http://localhost:5180
+```
+
+> With `RESEND_API_KEY` unset, `/api/auth/request` returns the magic link in the response, so you can sign in without email.
+
+```bash
+# Tests. Without TEST_DATABASE_URL the Postgres ones are skipped.
+TEST_DATABASE_URL=postgres://localhost/postgres npm test --prefix server
+
+# Write an edition to a folder. For a Gemini key, run `. scripts/use-gemini.sh` first.
+node server/scripts/publish-edition.js ./out
+```
 
 ---
 
@@ -282,7 +304,8 @@ npm run dev            # http://localhost:5173
 
 | Doc | What it covers |
 |---|---|
-| `docs/deploy.md` | Full Neon + Resend + Render + Vercel deploy playbook |
+| `docs/demo-script.md` | What to show, in what order, in five minutes |
+| `docs/deploy.md` | Turning on the daily edition, then deploying the full stack |
 | `docs/day-8-verification.md` | Half-built surface (Mobile / Slack / Audio / Extension) verification checklist |
 | `docs/day-10-staging.md` | Staging deploy runbook + cron load test |
 | `docs/day-14-cutover.md` | 50-checkbox sign-off before prod cutover |
@@ -290,14 +313,14 @@ npm run dev            # http://localhost:5173
 | `docs/voice-scoring.md` | The daily editor-voice scoring habit |
 | `docs/show-hn-launch.md` | Pre-written Show HN post + likely-comment replies + launch-morning checklist |
 | `docs/co-mention-targets.md` | 15-newsletter outreach list with personalized DM drafts |
-| `docs/resume-blurb.md` | Pre-written resume copy (short, long, audience-targeted) |
+| `docs/resume-blurb.md` | Resume copy, with the evidence behind each claim |
 | `docs/video-walkthrough.md` | 90-second screen-recording script |
 
 ---
 
 ## Project history
 
-Built in 14 waves.
+Built in waves. Some of the early sources and share targets have since been removed; the [changelog](https://dispatch-six-rho.vercel.app/changelog) has the dates.
 
 <details>
 <summary><b>Click to expand the wave-by-wave history</b></summary>
@@ -316,9 +339,9 @@ Built in 14 waves.
 | **J** | Quality + cost | Embeddings pre-filter, LLM-as-judge, A/B variants, cost dashboard, moderation |
 | **K** | New growth surfaces | Public bookmark profiles, full-text search, Discover feed, Slack OAuth, push |
 | **L** | Polish | Real Privacy/Terms, mobile nav drawer, reading progress, keyboard shortcuts, microcopy |
-| **M** | startup polish | Annotated /demo, per-role prewarm, manifesto, press kit, founder narrative, nav surgery |
+| **M** | Launch polish | Annotated /demo, manifesto, press kit, simpler navigation |
 | **N** | Production hardening | Sentry + PostHog + UTM, cost alerts, OpenAI timeouts, welcome email, The Editor's Take, account-deletion E2E test |
-| **N+** | Polish + features | Lazy-load PostHog (40% bundle drop), sitemap+robots, admin dashboard, founder note, per-beat RSS, Bluesky+Mastodon share |
+| **N+** | Polish + features | Lazy-load PostHog, sitemap+robots, admin dashboard, founder note, per-beat RSS, Bluesky+Mastodon share |
 
 </details>
 
@@ -330,7 +353,7 @@ Built in 14 waves.
 <tr>
 <td width="50%">
 <a href="screenshots/01-landing.png"><img src="screenshots/01-landing.png" alt="Landing" /></a>
-<p align="center"><em>Landing — opinionated hero, sticky lede banner</em></p>
+<p align="center"><em>Landing</em></p>
 </td>
 <td width="50%">
 <a href="screenshots/03-demo-annotated.png"><img src="screenshots/03-demo-annotated.png" alt="Annotated demo" /></a>
@@ -340,7 +363,7 @@ Built in 14 waves.
 <tr>
 <td>
 <a href="screenshots/05-try-onboarding.png"><img src="screenshots/05-try-onboarding.png" alt="Onboarding" /></a>
-<p align="center"><em>Role-first onboarding in under a minute</em></p>
+<p align="center"><em>Role-first onboarding (needs the server)</em></p>
 </td>
 <td>
 <a href="screenshots/02-landing-anatomy.png"><img src="screenshots/02-landing-anatomy.png" alt="Anatomy" /></a>
@@ -360,11 +383,11 @@ Built in 14 waves.
 <tr>
 <td>
 <a href="screenshots/08-changelog.png"><img src="screenshots/08-changelog.png" alt="Changelog" /></a>
-<p align="center"><em>/changelog — public weekly shipped-things log</em></p>
+<p align="center"><em>/changelog — what shipped, and when</em></p>
 </td>
 <td>
-<a href="screenshots/11-discover.png"><img src="screenshots/11-discover.png" alt="Discover" /></a>
-<p align="center"><em>/discover — most-bookmarked stories this week</em></p>
+<a href="screenshots/11-archive.png"><img src="screenshots/11-archive.png" alt="Archive" /></a>
+<p align="center"><em>/archive — every public edition</em></p>
 </td>
 </tr>
 <tr>
