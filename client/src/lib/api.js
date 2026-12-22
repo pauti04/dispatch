@@ -1,21 +1,13 @@
-const API_BASE = import.meta.env.VITE_API_URL || "";
+import { loadPublicEdition } from "./editions.js";
 
-// Static-mode fallback — when VITE_API_URL is unset OR a fetch fails, the
-// demo deploy falls back to a baked-in sample brief so /demo, /today, and the
-// landing's "today's lede" banner stay functional without a backend.
-const STATIC_FALLBACK = import.meta.env.VITE_STATIC_FALLBACK !== "false";
+// VITE_API_URL is the backend's address, or "same-origin" when the host proxies /api to it.
+const API_URL = import.meta.env.VITE_API_URL || "";
+export const API_BASE = API_URL === "same-origin" ? "" : API_URL;
 
-// Static-only mode: no API_BASE set + we're served by a non-localhost host =
-// this is the unlisted demo deploy with no backend. In that mode every authed
-// API call is short-circuited so the browser console stays clean and we can
-// show a friendly "demo mode" message instead of raw JSON-parse errors.
-//
-// Calls that have a static fallback (sample, discover) still work; everything
-// else rejects with err.staticOnly = true so page components can render a
-// proper demo-mode notice instead of an ugly error.
+// No backend configured and not a dev machine: this is the public site on its own. Editions still
+// load as static files. Calls that need an account reject with err.staticOnly, so pages can explain.
 export const IS_STATIC_ONLY =
-  STATIC_FALLBACK &&
-  !API_BASE &&
+  !API_URL &&
   typeof window !== "undefined" &&
   !["localhost", "127.0.0.1"].includes(window.location.hostname);
 
@@ -47,8 +39,7 @@ async function request(path, opts = {}) {
     ...opts,
   });
   // Defensive: if a host rewrites unknown API routes to the SPA HTML, we'd get
-  // HTTP 200 with content-type text/html. Detect that and treat as failure so
-  // the static fallback in requestWithStaticFallback() can kick in.
+  // HTTP 200 with content-type text/html. Treat that as a failure.
   const ctype = r.headers.get("content-type") || "";
   if (!ctype.includes("application/json")) {
     const err = new Error(`expected JSON, got ${ctype || "no content-type"}`);
@@ -68,24 +59,13 @@ async function request(path, opts = {}) {
   return data;
 }
 
-/**
- * Try the API, fall back to a static JSON file under /public if it fails.
- * Used for the demo deploy where there's no backend.
- * In IS_STATIC_ONLY mode, skip the API call entirely and go straight to static.
- */
-async function requestWithStaticFallback(apiPath, staticPath) {
-  if (IS_STATIC_ONLY) {
-    const r = await fetch(staticPath);
-    if (!r.ok) throw new Error(`static fallback ${staticPath} ${r.status}`);
-    return r.json();
-  }
+/** The public brief: the latest published edition, or one from the API if that can't be loaded. */
+async function sample({ role } = {}) {
   try {
-    return await request(apiPath);
+    return await loadPublicEdition({ role });
   } catch (err) {
-    if (!STATIC_FALLBACK) throw err;
-    const r = await fetch(staticPath);
-    if (!r.ok) throw err;
-    return r.json();
+    if (IS_STATIC_ONLY) throw err;
+    return request(role ? `/api/sample/by-role?role=${encodeURIComponent(role)}` : "/api/sample");
   }
 }
 
@@ -94,7 +74,7 @@ async function requestWithStaticFallback(apiPath, staticPath) {
  * In static-only mode, fires onError immediately so the page can render a
  * friendly demo-mode notice instead of hanging on the "composing" pane.
  */
-export function streamBrief(body, { onDelta, onComplete, onError } = {}) {
+export function streamBrief(body, { onDelta, onChecking, onComplete, onError } = {}) {
   if (IS_STATIC_ONLY) {
     setTimeout(() => onError?.(staticOnlyError("streaming brief generation")), 0);
     return () => {};
@@ -137,6 +117,7 @@ export function streamBrief(body, { onDelta, onComplete, onError } = {}) {
             continue;
           }
           if (event === "delta") onDelta?.(parsed.chunk || "");
+          else if (event === "checking") onChecking?.();
           else if (event === "complete") onComplete?.(parsed);
           else if (event === "error") onError?.(new Error(parsed.message || "stream error"));
         }
@@ -149,11 +130,9 @@ export function streamBrief(body, { onDelta, onComplete, onError } = {}) {
 }
 
 export const api = {
-  // Public — work even in demo mode via static fallback
-  sample: () => requestWithStaticFallback("/api/sample", "/sample-brief.json"),
-  discoverThisWeek: () =>
-    requestWithStaticFallback("/api/discover/this-week", "/discover.json"),
+  sample,
   streamBrief,
+  discoverThisWeek: authed("discover", () => request("/api/discover/this-week")),
 
   // Authed / backend-only — short-circuit cleanly when demo mode
   brief: authed("brief", (body) =>
@@ -173,9 +152,12 @@ export const api = {
   deleteMe: authed("delete account", () => request("/api/me", { method: "DELETE" })),
   testSend: authed("test send", () => request("/api/me/test-send", { method: "POST" })),
 
-  edition: authed("read edition", (slug, viewToken) =>
-    request(`/api/editions/${slug}${viewToken ? `?t=${encodeURIComponent(viewToken)}` : ""}`)
-  ),
+  /** `access` is { t } for the emailed view token or { team } for a share link. */
+  edition: authed("read edition", (slug, access = {}) => {
+    const qs = new URLSearchParams(access).toString();
+    return request(`/api/editions/${encodeURIComponent(slug)}${qs ? `?${qs}` : ""}`);
+  }),
+  writeToday: authed("write an edition", () => request("/api/editions/today", { method: "POST" })),
   listEditions: authed("list editions", (before) =>
     request(`/api/editions${before ? `?before=${encodeURIComponent(before)}` : ""}`)
   ),

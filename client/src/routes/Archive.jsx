@@ -1,53 +1,51 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import EditionList from "../components/EditionList.jsx";
+import ErrorState from "../components/ErrorState.jsx";
 import Masthead from "../components/Masthead.jsx";
-import DemoModeNotice from "../components/DemoModeNotice.jsx";
+import PageMeta from "../components/PageMeta.jsx";
+import WriteTodayButton from "../components/WriteTodayButton.jsx";
 import { api, IS_STATIC_ONLY } from "../lib/api.js";
+import { listPublicEditions } from "../lib/editions.js";
+
+/** The reader's own editions when signed in, otherwise the public ones. */
+async function loadEditions() {
+  if (!IS_STATIC_ONLY) {
+    try {
+      return { own: true, editions: (await api.listEditions()).editions };
+    } catch (err) {
+      if (err.status !== 401) throw err;
+    }
+  }
+  const editions = await listPublicEditions();
+  return { own: false, editions: editions.map((e) => ({ ...e, slug: e.date, edition_date: e.date })) };
+}
 
 export default function Archive() {
-  if (IS_STATIC_ONLY) {
-    return <DemoModeNotice feature="Your archive" subscript="Archive · demo mode" />;
-  }
-  const [editions, setEditions] = useState(null);
+  const [{ own, editions }, setArchive] = useState({ own: false, editions: null });
   const [error, setError] = useState(null);
-  const navigate = useNavigate();
 
   useEffect(() => {
-    api
-      .listEditions()
-      .then((d) => setEditions(d.editions))
-      .catch((err) => {
-        if (err.status === 401) navigate("/login", { replace: true });
-        else setError(String(err.message || err));
-      });
-  }, [navigate]);
+    loadEditions().then(setArchive).catch(setError);
+  }, []);
 
-  if (error) {
-    return (
-      <>
-        <Masthead subscript="Archive unavailable" />
-        <main id="main" tabIndex={-1} className="max-w-2xl mx-auto px-6 py-16 text-center">
-          <p className="font-mono text-sm text-muted break-words">{error}</p>
-        </main>
-      </>
-    );
-  }
+  if (error) return <ErrorState error={error} title="The archive didn't load." />;
 
   return (
     <>
+      <PageMeta title="Archive" description="Back issues of Dispatch, newest first." />
       <Masthead subscript="Back issues" />
       <main id="main" tabIndex={-1} className="max-w-3xl mx-auto px-6 py-12">
         <div className="text-center mb-12">
           <p className="eyebrow mb-3">The archive</p>
-          <h2 className="font-display text-4xl md:text-5xl text-paper leading-tight mb-3">
-            Every edition we've sent you.
+          <h2 className="font-display text-4xl md:text-5xl text-ink leading-tight mb-3">
+            {own ? "Every edition written for you." : "Every public edition."}
           </h2>
-          <p className="font-serif-body text-paper-dim text-lg leading-relaxed max-w-xl mx-auto">
-            Browse past editions. Open one to re-read, share, or print.
+          <p className="font-serif-body text-ink-dim text-lg leading-relaxed max-w-xl mx-auto">
+            Open one to read, share, or print.
           </p>
         </div>
 
-        <hr className="rule-gold mb-8" />
+        <hr className="rule-heavy mb-8" />
 
         {editions == null && (
           <div className="space-y-3">
@@ -61,48 +59,17 @@ export default function Archive() {
           </div>
         )}
 
-        {editions && editions.length === 0 && (
+        {editions?.length === 0 && (
           <div className="card p-10 text-center">
-            <p className="font-serif-body text-paper-dim italic">
-              No editions yet. Your first one arrives at your local send time — check your account.
+            <p className="font-serif-body text-ink-dim italic mb-6">
+              No editions yet. Your first one arrives at your local send time, or you can have today's now.
             </p>
-            <Link to="/account" className="btn-ghost mt-6 inline-block">
-              Go to account
-            </Link>
+            <WriteTodayButton />
           </div>
         )}
 
-        {editions && editions.length > 0 && (
-          <ul className="space-y-3">
-            {editions.map((e) => (
-              <li key={e.slug}>
-                <Link to={`/edition/${e.slug}`} className="archive-card">
-                  <div className="flex items-start justify-between gap-4 mb-2">
-                    <p className="kicker">{formatDate(e.edition_date)}</p>
-                    <p className="story-meta">
-                      {e.story_count} {e.story_count === 1 ? "story" : "stories"} · {e.section_count} beats
-                    </p>
-                  </div>
-                  <h3 className="archive-headline">{e.headline || "Untitled edition"}</h3>
-                  {e.editor_note && <p className="archive-note">{e.editor_note}</p>}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
+        {editions?.length > 0 && <EditionList editions={editions} />}
       </main>
     </>
   );
-}
-
-function formatDate(d) {
-  try {
-    return new Date(d).toLocaleDateString(undefined, {
-      weekday: "long",
-      month: "long",
-      day: "numeric",
-    });
-  } catch {
-    return d;
-  }
 }

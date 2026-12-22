@@ -12,6 +12,7 @@ import {
   getInviteByToken,
   redeemInvite,
   updateUser,
+  isKnownTimezone,
 } from "../db.js";
 import {
   newLoginToken,
@@ -19,7 +20,9 @@ import {
   setSessionCookie,
   clearSessionCookie,
 } from "../auth.js";
-import { sendMagicLink, sendWelcomeEmail } from "../email.js";
+import { MAIL_DIR, sendMagicLink, sendWelcomeEmail } from "../email.js";
+import { asyncRoute } from "../async-route.js";
+import { resolveRole } from "../roles.js";
 import { track, identify, events, captureError } from "../observability.js";
 
 const router = Router();
@@ -59,15 +62,18 @@ const requestSchema = z.object({
   topics: z.array(z.string()).optional(),  // domains, stored in prefs.topics for backward-compat
   domains: z.array(z.string()).optional(),
   depth: z.enum(["skim", "standard", "deep"]).optional(),
+  exclude_topics: z.array(z.string().max(64)).max(20).optional(),
+  timezone: z.string().max(80).optional(),
   invite_token: z.string().max(64).optional(),
   attribution: z.record(z.string().max(100)).optional(),
 });
 
-router.post("/request", async (req, res) => {
+router.post("/request", asyncRoute(async (req, res) => {
   const parsed = requestSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "invalid input" });
 
-  const { email, role, skill_level, topics, domains, depth, invite_token, attribution } = parsed.data;
+  const { email, role, skill_level, topics, domains, depth, exclude_topics, timezone, invite_token, attribution } =
+    parsed.data;
 
   if (emailRateLimitHit(email)) {
     return res.status(429).json({ error: "too many magic-link requests for this email — try again in 15 min" });
@@ -91,23 +97,23 @@ router.post("/request", async (req, res) => {
     }
   }
 
-  // Seed user-level fields only when missing (first-time signups arrive with defaults)
-  const userPatch = {};
-  if (role && !user.role) userPatch.role = role;
-  if (skill_level && !user.skill_level) userPatch.skill_level = skill_level;
-  // First-touch attribution — only stash on genuinely new users so we don't overwrite
-  // attribution on returning signups (or login from a different source).
-  if (attribution && isNewSignup && !user.attribution_source) {
-    userPatch.attribution_source = attribution;
-  }
-  if (Object.keys(userPatch).length) {
+  // Only a brand-new signup may set these: this route is unauthenticated, so an existing
+  // user's profile must not change just because someone typed their email.
+  if (isNewSignup) {
+    const userPatch = {};
+    if (role) userPatch.role = role;
+    if (skill_level) userPatch.skill_level = skill_level;
+    if (attribution) userPatch.attribution_source = attribution;
+    if (timezone && (await isKnownTimezone(timezone))) userPatch.timezone = timezone;
     await updateUser(user.id, userPatch);
   }
 
-  // Seed prefs (domains stored in prefs.topics for backward-compat) on first signup only
-  const effectiveDomains = (Array.isArray(domains) && domains.length ? domains : topics) || [];
-  if (effectiveDomains.length && !(await getPrefs(user.id))) {
-    await upsertPrefs(user.id, { topics: effectiveDomains, depth: depth || "standard" });
+  // Seed prefs (domains stored in prefs.topics for backward-compat) on first signup only. Someone
+  // who skipped onboarding gets their role's beats; with none, the morning run would pass them over.
+  const chosen = [domains, topics].find((list) => list?.length);
+  const effectiveDomains = chosen || resolveRole(role).domains;
+  if (!(await getPrefs(user.id))) {
+    await upsertPrefs(user.id, { topics: effectiveDomains, depth: depth || "standard", exclude_topics });
   }
 
   const { token, expiresAt } = newLoginToken();
@@ -126,8 +132,8 @@ router.post("/request", async (req, res) => {
     return res.status(500).json({ error: "could not send email" });
   }
 
-  res.json({ ok: true });
-});
+  res.json(MAIL_DIR ? { ok: true, dev_link: verifyUrl } : { ok: true });
+}));
 
 router.get("/verify", async (req, res) => {
   const token = String(req.query.token || "");

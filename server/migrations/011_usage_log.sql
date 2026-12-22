@@ -13,5 +13,5 @@ create table if not exists usage_log (
 );
 
 create index if not exists usage_log_created_idx on usage_log (created_at desc);
-create index if not exists usage_log_user_day on usage_log (user_id, date_trunc('day', created_at) desc);
+create index if not exists usage_log_user_day on usage_log (user_id, created_at desc);
 create index if not exists usage_log_endpoint_idx on usage_log (endpoint, created_at desc);

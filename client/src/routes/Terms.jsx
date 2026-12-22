@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import Masthead from "../components/Masthead.jsx";
 import PageMeta from "../components/PageMeta.jsx";
+import { ISSUES_URL } from "../lib/site.js";
 
 export default function Terms() {
   return (
@@ -12,21 +13,21 @@ export default function Terms() {
       <Masthead subscript="Terms of service" />
       <main id="main" tabIndex={-1} className="legal-page">
         <p className="eyebrow text-center mb-3">The fine print</p>
-        <h2 className="font-display text-4xl md:text-5xl text-paper text-center leading-tight mb-3">
+        <h2 className="font-display text-4xl md:text-5xl text-ink text-center leading-tight mb-3">
           Terms of service.
         </h2>
         <p className="kicker text-center mb-12">
           Reasonable. Not lawyered into oblivion.
         </p>
 
-        <hr className="rule-gold mb-10" />
+        <hr className="rule-heavy mb-10" />
 
         <article className="legal-body">
           <h3>What Dispatch is</h3>
           <p>
             Dispatch · Tech is a daily career-intelligence brief for working developers, AI-curated
-            from public sources. We send one email a weekday morning, tuned to the role and beats
-            you pick.
+            from public sources. The public edition is on this site. Subscribers get one email a
+            weekday morning, tuned to the role and beats they pick.
           </p>
 
           <h3>Use it sensibly</h3>
@@ -83,14 +84,14 @@ export default function Terms() {
 
           <h3>Contact</h3>
           <p>
-            Email <a href="mailto:hi@dispatch.local" className="text-gold">hi@dispatch.local</a>{" "}
-            with any questions. A human reads it.
+            Open an <a href={ISSUES_URL} className="text-spot">issue on GitHub</a> with any
+            questions.
           </p>
         </article>
 
         <hr className="rule-double mt-16 mb-6" />
         <p className="text-center kicker">
-          <Link to="/" className="hover:text-paper">← Back to Dispatch</Link>
+          <Link to="/" className="hover:text-ink">← Back to Dispatch</Link>
         </p>
       </main>
     </>

@@ -76,12 +76,12 @@ async function main() {
   await checkPage(browser, "/", async (page) => {
     const masthead = await page.locator(".masthead-title").isVisible();
     masthead ? pass("/ masthead visible") : fail("/ masthead missing");
-    const heroH = await page.locator("h2.font-display").first().innerText().catch(() => "");
+    const heroH = await page.locator(".banner-headline").first().innerText().catch(() => "");
     heroH.includes("HackerNews") ? pass("/ hero headline correct") : fail("/ hero headline", heroH.slice(0, 80));
     const ctaCount = await page.locator("a:has-text('today\\'s brief'), a:has-text('Subscribe')").count();
     ctaCount >= 2 ? pass("/ CTAs present", `count=${ctaCount}`) : fail("/ CTAs missing", `count=${ctaCount}`);
-    const lede = await page.locator(".lede-banner").innerText().catch(() => "");
-    lede.length > 10 ? pass("/ today's lede banner populated", lede.slice(0, 60)) : fail("/ today's lede empty");
+    const lead = await page.locator(".front-lead .story-title").innerText().catch(() => "");
+    lead.length > 10 ? pass("/ lead story populated", lead.slice(0, 60)) : fail("/ lead story empty");
     const noindex = await page.locator('meta[name="robots"]').getAttribute("content").catch(() => "");
     noindex.includes("noindex") ? pass("/ noindex meta present") : fail("/ noindex meta missing");
   });
@@ -114,8 +114,8 @@ async function main() {
     ctas >= 1 ? pass("/showcase CTAs present") : fail("/showcase no CTAs");
   });
 
-  // 4. Static pages — manifesto, press, changelog, say-hi
-  for (const path of ["/manifesto", "/press", "/changelog", "/say-hi", "/about"]) {
+  // 4. Static pages
+  for (const path of ["/stack", "/manifesto", "/press", "/changelog", "/say-hi", "/about"]) {
     await checkPage(browser, path, async (page) => {
       const masthead = await page.locator(".masthead-title").isVisible();
       masthead ? pass(`${path} masthead`) : fail(`${path} masthead missing`);

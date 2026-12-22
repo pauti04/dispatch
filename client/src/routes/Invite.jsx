@@ -20,7 +20,7 @@ export default function Invite() {
       // show the generic landing, and send the visitor straight to the demo
       // edition where they can see what Dispatch actually is.
       setInviter("a friend");
-      const t = setTimeout(() => navigate("/demo", { replace: true }), 1800);
+      const t = setTimeout(() => navigate("/today", { replace: true }), 1800);
       return () => clearTimeout(t);
     }
 
@@ -39,13 +39,13 @@ export default function Invite() {
       <Masthead subscript="You've been invited" />
       <main id="main" tabIndex={-1} className="max-w-xl mx-auto px-6 py-16 text-center">
         <p className="eyebrow mb-3">A personal invitation</p>
-        <h2 className="font-display text-4xl text-paper leading-tight mb-3">
+        <h2 className="font-display text-4xl text-ink leading-tight mb-3">
           Welcome to Dispatch.
         </h2>
-        <p className="font-serif-body text-paper-dim text-lg leading-relaxed">
+        <p className="font-serif-body text-ink-dim text-lg leading-relaxed">
           {inviter ? (
             <>
-              <em className="text-paper">{inviter}</em> thought you might enjoy the morning brief.
+              <em className="text-ink">{inviter}</em> thought you might enjoy the morning brief.
               Let's get you set up.
             </>
           ) : (
@@ -53,7 +53,7 @@ export default function Invite() {
           )}
         </p>
         <p className="kicker mt-8">
-          {IS_STATIC_ONLY ? "Taking you to the demo edition…" : "Taking you to your preview…"}
+          {IS_STATIC_ONLY ? "Taking you to the latest edition…" : "Taking you to your preview…"}
         </p>
       </main>
     </>

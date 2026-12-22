@@ -3,8 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- Unlisted demo deploy: not indexable by search engines.
-         People with the link can view; nobody finds it via search. -->
+    <!-- Unlisted: readable by anyone with the link, not indexed by search engines. -->
     <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
     <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet" />
     <title>Dispatch · Tech — the morning paper for working developers</title>
@@ -12,7 +11,7 @@
       name="description"
       content="The morning paper for working developers — written by an editor that actually read this week's wires. Five minutes, your beats, free."
     />
-    <meta name="theme-color" content="#0d0c0a" />
+    <meta name="theme-color" content="#eeeae0" />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
@@ -34,22 +33,23 @@
     <meta name="twitter:image" content="/og.png" />
 
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="alternate" type="application/rss+xml" title="Dispatch, the public edition" href="/feed.xml" />
     <link rel="apple-touch-icon" href="/icon.svg" />
 
     <!-- PWA -->
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Dispatch" />
     <meta name="mobile-web-app-capable" content="yes" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Crimson+Pro:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Libre+Caslon+Condensed:ital,wght@0,400..700;1,400..700&family=Libre+Franklin:wght@400..800&family=Manufacturing+Consent&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&display=swap"
       rel="stylesheet"
     />
   </head>
-  <body class="bg-ink text-zinc-100">
+  <body class="bg-paper text-ink">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

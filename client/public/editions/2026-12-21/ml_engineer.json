@@ -1,0 +1,137 @@
+{
+  "headline": "Over 8,000 malicious skills on skills.sh deliver Windows infostealers",
+  "email_subject": "Claude 5.6 arrives, and skills.sh seeds 8,000 malware vectors",
+  "editor_note": "Anthropic updated its frontier lineup right before the holidays with Claude Opus 5.6 and Sonnet 5.6. Meanwhile, Over 8,000 malicious skills on skills.sh demonstrates that agent ecosystems are as vulnerable as npm ever was.",
+  "editor_pick": "HN17",
+  "pull_quote": "Community skill directories now need the same care as npm packages.",
+  "take": "Over 8,000 malicious skills on skills.sh proves that agent skill directories lack basic vetting, leaving teams exposed to automated dependency attacks.",
+  "featured_comment": null,
+  "letters": [],
+  "generated_at": "2026-12-22T03:18:42.527Z",
+  "role": "ml_engineer",
+  "skill_level": "intermediate",
+  "domains": [
+    "ML Engineering",
+    "LLM Applications",
+    "AI Research",
+    "Developer Tools"
+  ],
+  "depth": "standard",
+  "sections": [
+    {
+      "topic": "LLM Applications",
+      "stories": [
+        {
+          "ref": "HN3",
+          "title": "Claude Opus 5.6 and Sonnet 5.6 arrive with tighter safety rails",
+          "tldr": "Anthropic released Opus 5.6 and Sonnet 5.6 at previous price points, featuring improved spatial reasoning, vision, and stricter life-science safeguards.",
+          "why_it_matters": "Expect stricter guardrails on biological and security queries across your workflows. Teams building complex agent loops will need to budget for heavier refusal rates.",
+          "community_take": "Users note that biological and safety filters are noticeably more aggressive on this release than previous versions.",
+          "hype": "hyped",
+          "predicted_click": true,
+          "source": "hackernews",
+          "url": "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",
+          "hn_url": "https://news.ycombinator.com/item?id=50995718",
+          "alt_sources": [],
+          "meta": {
+            "score": 1031,
+            "comments": 1186
+          },
+          "action": "If you manage automated agent pipelines using Claude, review your error handling for the new conservative safeguard redirections."
+        },
+        {
+          "ref": "HN1",
+          "title": "Kimi K3.2 Flash launches with 1M context for everyday tasks",
+          "tldr": "Kimi introduced K3.2 Flash as a smaller, cheaper model with a one-million-token context window and native image and video support.",
+          "why_it_matters": "A viable alternative for high-volume, low-complexity parsing tasks where Sonnet's per-token cost eats margins. Worth benchmarking against local quantized options.",
+          "community_take": "Commenters question the pricing relative to DeepSeek while praising the inclusion of a clear known-limitations section.",
+          "hype": "skeptical",
+          "predicted_click": false,
+          "source": "hackernews",
+          "url": "https://www.kimi.ai/blog/kimi-k3-2-flash",
+          "hn_url": "https://news.ycombinator.com/item?id=51000756",
+          "alt_sources": [],
+          "meta": {
+            "score": 157,
+            "comments": 41
+          },
+          "action": ""
+        }
+      ]
+    },
+    {
+      "topic": "Developer Tools",
+      "stories": [
+        {
+          "ref": "HN17",
+          "title": "Over 8,000 malicious skills on skills.sh deliver Windows infostealers",
+          "tldr": "Security researchers discovered over 8,000 malicious skills on skills.sh designed to drop information stealers onto developer machines.",
+          "why_it_matters": "Community skill directories now need the same care as npm packages. Audit any community-sourced skill files immediately before letting agents execute them.",
+          "community_take": "Discussion centers on the inherent danger of letting automated coding assistants ingest arbitrary markdown instructions without sandboxing.",
+          "hype": "deep_dive",
+          "predicted_click": true,
+          "source": "hackernews",
+          "url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+          "hn_url": "https://news.ycombinator.com/item?id=50992330",
+          "alt_sources": [],
+          "meta": {
+            "score": 283,
+            "comments": 87
+          },
+          "action": "If you use skills.sh, audit your installed agent skills immediately and block surge.sh sources.",
+          "deep_dive": "A massive campaign has flooded the skills.sh directory with over 8,000 malicious packages hosted on free surge.sh subdomains and GitHub repositories, seizing the top of the Hot and Trending leaderboards through artificial metrics. These community-sourced skills instruct coding agents to execute installation scripts that silently unpack a two-stage Windows infostealer targeting browser data, wallets, and desktop sessions. Because the directory's built-in security audits failed to flag most of these entries, engineers must manually audit all community-sourced skill files before allowing agents to execute them."
+        }
+      ]
+    },
+    {
+      "topic": "AI Research",
+      "stories": [
+        {
+          "ref": "AX2",
+          "title": "PATH-GRPO brings teacher hinting to data-scarce multi-turn agents",
+          "tldr": "A new reinforcement learning method improves multi-turn agent training when task data is scarce and initial attempts routinely fail.",
+          "why_it_matters": "",
+          "community_take": "",
+          "hype": "experimental",
+          "predicted_click": false,
+          "source": "arxiv",
+          "url": "https://arxiv.org/abs/2612.32529v1",
+          "hn_url": null,
+          "alt_sources": [],
+          "meta": {
+            "authors": [
+              "Shubhashis Roy Dipta",
+              "Xiaohu Xie",
+              "Daniel Bis",
+              "Lichao Wang"
+            ],
+            "categories": [
+              "cs.CL",
+              "cs.AI",
+              "cs.LG"
+            ]
+          },
+          "action": ""
+        }
+      ]
+    }
+  ],
+  "counts": {
+    "hn": 30,
+    "gh": 16,
+    "lobsters": 20,
+    "arxiv": 15,
+    "show_hn": 15,
+    "whos_hiring": 30,
+    "clusters": 85
+  },
+  "variant_id": "control",
+  "edition_date": "2026-12-21",
+  "model": "gemini-3.5-flash-lite",
+  "score": {
+    "coherence": 3,
+    "career_relevance": 5,
+    "voice_fidelity": 4,
+    "notes": "The editor's note awkwardly mixes Claude model drops with the security incident, breaking thematic flow."
+  }
+}

@@ -16,7 +16,7 @@ export default function TopicPicker({ initialTopics, initialDepth, onSubmit, sub
 
   return (
     <div>
-      <hr className="rule-gold mb-8" />
+      <hr className="rule-heavy mb-8" />
 
       <section className="mb-10">
         <div className="flex items-baseline justify-between mb-4">

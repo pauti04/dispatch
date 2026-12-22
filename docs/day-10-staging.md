@@ -3,7 +3,7 @@
 The first time Dispatch sees real infrastructure. Goal: identify everything that breaks under prod-shaped conditions BEFORE the actual launch deploy. This is a user-executed checklist; the code is ready.
 
 **Time:** ~90 min if you've never deployed to Render/Neon, ~45 min if you have.
-**Cost:** $0 — all free tiers.
+**Cost:** about $2 a month on Render for the two cron jobs, plus OpenAI usage. The rest fits in free tiers.
 
 ---
 
@@ -29,7 +29,7 @@ After staging is green, prod is mostly a copy-paste with different secrets.
    cd "/Users/pauti/demo use/dispatch/server"
    DATABASE_URL="postgres://..." npm run migrate
    ```
-   Expected: 18 migrations applied (`001_init.sql` through `018_cascade_audit.sql`).
+   Expected: 19 migrations applied (`001_init.sql` through `019_founder_notes.sql`).
 
 ### b. Resend — same account is fine
 
@@ -82,7 +82,7 @@ Easiest path: use the `render.yaml` blueprint.
 1. [vercel.com](https://vercel.com) → **Add New** → **Project** → import repo
 2. **Framework Preset:** Vite, **Root Directory:** `client`
 3. Environment variables:
-   - `VITE_API_URL` = staging server URL (e.g. `https://dispatch-staging-server.onrender.com`)
+   - `VITE_API_URL` = `same-origin`, with the `/api` rewrite from `docs/deploy.md` pointing at the staging server
    - `VITE_SENTRY_DSN` = the React DSN
    - `VITE_POSTHOG_KEY` = the PostHog project key
 4. Deploy
@@ -96,7 +96,7 @@ Run through `docs/deploy.md` § 4 against the live URLs:
 
 - [ ] `/api/health` returns `{"ok": true}`
 - [ ] Home page loads in <2s (cold), <500ms (warm)
-- [ ] `/demo` loads with prewarmed brief in <1s after first request
+- [ ] `/demo` and `/today` show the latest published edition
 - [ ] `/try` → role + skill + beats → brief streams in
 - [ ] `/signup` with your real email → magic link arrives at your inbox
 - [ ] Magic link clicked → lands on `/account` signed in
@@ -121,7 +121,7 @@ The thing you can't test locally: many users due in the same hour.
 cd "/Users/pauti/demo use/dispatch/server"
 
 # Use this script to spin up 20 synthetic users all due in the next hour
-DATABASE_URL="postgres://staging..." node << 'EOF'
+DATABASE_URL="postgres://staging..." node --input-type=module << 'EOF'
 import { sql, findOrCreateUserByEmail, upsertPrefs } from "./db.js";
 const NOW = new Date();
 const HOUR = String(NOW.getUTCHours()).padStart(2, "0");
@@ -151,7 +151,7 @@ curl -X POST -H "x-cron-secret: $CRON_SECRET" \
 - [ ] Neon connection-pool count stays under the free-tier limit (typically 20)
 - [ ] PostHog shows 20 `brief_generated` events
 - [ ] Sentry has 0 errors (or 0 new errors)
-- [ ] OpenAI cost for the run is roughly 20 × $0.007 = $0.14 (verify in `usage_log`)
+- [ ] `usage_log` has the cost of the run. Write it down: it is the first real cost figure for a brief
 - [ ] Cron run completes in <5 min (free tier has a 10-min cron timeout)
 
 If any step times out or pool-exhausts: that's the prod ceiling you'll hit at this scale. Mitigations: bump Render tier, or batch the cron run into chunks of 10 with a small delay between.
@@ -171,7 +171,6 @@ Go to Render dashboard → web service → Logs. Search for:
 
 - [ ] `sentry: initialized` (server boot)
 - [ ] `posthog: initialized` (server boot)
-- [ ] `prewarm: default sample ready` (within 30s of boot)
 - [ ] `cron: N user(s) due — fetching source pool once` (every hour)
 - [ ] No `unhandledRejection` or `uncaughtException` lines
 - [ ] No `failed for user` errors (or trace them down if present)

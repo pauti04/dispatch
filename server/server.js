@@ -3,6 +3,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import dotenv from "dotenv";
 import crypto from "node:crypto";
+import { fileURLToPath } from "node:url";
 import rateLimit from "express-rate-limit";
 import { initObservability, captureError, flush as flushPosthog, Sentry } from "./observability.js";
 import { generateBrief, generateBriefStream } from "./brief.js";
@@ -12,6 +13,7 @@ import { synthesizeBriefAudio } from "./tts.js";
 import { getEditionBySlug, getUserByHandle, listPublicBookmarksForUser, discoverThisWeek } from "./db.js";
 import { readSessionCookie, verifyEditionViewToken } from "./auth.js";
 import { getBeat, listBeats } from "./beats.js";
+import { DEFAULT_ROLE, resolveRole } from "./roles.js";
 import { renderBeatPage } from "./beat-render.js";
 import authRouter from "./routes/auth.js";
 import meRouter from "./routes/me.js";
@@ -28,6 +30,8 @@ import reportsRouter from "./routes/reports.js";
 import adminRouter from "./routes/admin.js";
 import slackRouter from "./routes/slack.js";
 import pushRouter from "./routes/push.js";
+import outboxRouter from "./routes/outbox.js";
+import { MAIL_DIR } from "./email.js";
 import { renderReportPage } from "./report-render.js";
 import { getReportBySlug, listRecentReports } from "./db.js";
 
@@ -37,7 +41,9 @@ dotenv.config();
 // are wrapped by Sentry's middleware.
 initObservability();
 
-const app = express();
+export const app = express();
+// Render and Vercel sit in front of us; without this every visitor shares one rate-limit bucket.
+app.set("trust proxy", 1);
 const PORT = process.env.PORT || 5180;
 const APP_URL = process.env.APP_URL || "http://localhost:5173";
 
@@ -50,90 +56,69 @@ app.use(
 app.use(express.json());
 app.use(cookieParser());
 
-const limiter = rateLimit({ windowMs: 60 * 1000, max: 30 });
-app.use("/api/", limiter);
+// Reading is cheap; the second list calls the model.
+app.use(
+  "/api/",
+  rateLimit({ windowMs: 60 * 1000, max: 300, message: { error: "too many requests; try again in a minute" } })
+);
+app.use(
+  ["/api/brief", "/api/editions/today", "/api/me/test-send", "/api/reports/generate"],
+  rateLimit({ windowMs: 60 * 1000, max: 10, message: { error: "too many editions at once; try again in a minute" } })
+);
 
 app.get("/api/health", (_req, res) => res.json({ ok: true }));
 
-/* ─── Sample editions per role (Wave M.2 — pre-warmed cache) ─
+/* ─── Sample editions per role ───────────────────────────────
 
-  Each "role" has a curated default beat set. We cache the generated brief per role,
-  so when a visitor lands on /demo or picks a role on /try the response is typically
-  <500ms instead of 8–12s. On server boot, prewarmAllRoles() generates the default role
-  (software_engineer) in the background — others fill in lazily on first request and
-  refresh every 6h.
+  One generated brief per role, cached for six hours. The site prefers the published editions
+  and only asks for these when it can't load one; the mobile app reads them directly.
 */
 
-const ROLE_DEFAULTS = {
-  software_engineer: {
-    skill: "intermediate",
-    domains: ["Backend Development", "DevOps & Infra", "Developer Tools", "Open Source"],
-  },
-  ml_engineer: {
-    skill: "intermediate",
-    domains: ["ML Engineering", "LLM Applications", "AI Research", "Developer Tools"],
-  },
-  data_engineer: {
-    skill: "intermediate",
-    domains: ["Data Engineering", "Backend Development", "DevOps & Infra", "Open Source"],
-  },
-  security_pro: {
-    skill: "intermediate",
-    domains: ["Cybersecurity", "DevOps & Infra", "Backend Development", "Open Source"],
-  },
-  devops_sre: {
-    skill: "intermediate",
-    domains: ["DevOps & Infra", "Cloud Architecture", "Developer Tools", "Backend Development"],
-  },
-  ml_learner: {
-    skill: "beginner",
-    domains: ["AI Research", "ML Engineering", "LLM Applications", "Developer Tools"],
-  },
-  cs_student: {
-    skill: "beginner",
-    domains: ["AI Research", "Backend Development", "Developer Tools", "Startup & Career Signal"],
-  },
-  engineering_manager: {
-    skill: "advanced",
-    domains: ["ML Engineering", "Backend Development", "Developer Tools", "Startup & Career Signal"],
-  },
-};
-const DEFAULT_SAMPLE_ROLE = "software_engineer";
 const SAMPLE_DEPTH = "standard";
 const SAMPLE_TTL_MS = 6 * 60 * 60 * 1000;
 
 // roleId -> { at, brief, inflight }
 const sampleCacheByRole = new Map();
 
-function resolveRoleConfig(roleId) {
-  const id = ROLE_DEFAULTS[roleId] ? roleId : DEFAULT_SAMPLE_ROLE;
-  const cfg = ROLE_DEFAULTS[id];
-  return { roleId: id, skill: cfg.skill, domains: cfg.domains };
-}
-
-async function getSampleForRole(roleId) {
-  const { roleId: resolved, skill, domains } = resolveRoleConfig(roleId);
-  const hit = sampleCacheByRole.get(resolved);
+async function getSampleForRole(role) {
+  const { roleId, skill, domains } = resolveRole(role);
+  const hit = sampleCacheByRole.get(roleId);
   if (hit?.brief && Date.now() - hit.at < SAMPLE_TTL_MS) return hit.brief;
   if (hit?.inflight) return hit.inflight;
-  const promise = (async () => {
-    const brief = await generateBrief({
-      role: resolved,
-      skillLevel: skill,
-      domains,
-      depth: SAMPLE_DEPTH,
-    });
-    sampleCacheByRole.set(resolved, { at: Date.now(), brief, inflight: null });
-    return brief;
-  })();
-  sampleCacheByRole.set(resolved, { at: hit?.at || 0, brief: hit?.brief || null, inflight: promise });
-  return promise;
+  const inflight = generateBrief({
+    endpoint: "sample",
+    role: roleId,
+    skillLevel: skill,
+    domains,
+    depth: SAMPLE_DEPTH,
+  }).then(
+    (brief) => {
+      sampleCacheByRole.set(roleId, { at: Date.now(), brief });
+      scoreInBackground(brief);
+      return brief;
+    },
+    (err) => {
+      // Drop the failed attempt, or every later request would get this same rejection.
+      sampleCacheByRole.delete(roleId);
+      throw err;
+    }
+  );
+  sampleCacheByRole.set(roleId, { at: 0, brief: null, inflight });
+  return inflight;
+}
+
+function scoreInBackground(brief) {
+  scoreBriefAsync({
+    brief,
+    requestId: crypto.randomBytes(6).toString("hex"),
+    variantId: brief.variant_id,
+  }).catch(() => {});
 }
 
 // Backwards-compatible /api/sample — default role brief
 app.get("/api/sample", async (_req, res) => {
   try {
-    const brief = await getSampleForRole(DEFAULT_SAMPLE_ROLE);
+    const brief = await getSampleForRole(DEFAULT_ROLE);
     res.json({ ...brief, cached: true });
   } catch (err) {
     console.error("sample error:", err);
@@ -144,26 +129,14 @@ app.get("/api/sample", async (_req, res) => {
 // New per-role endpoint (Wave M.2). Falls back to the default role config when unknown.
 app.get("/api/sample/by-role", async (req, res) => {
   try {
-    const roleId = String(req.query.role || DEFAULT_SAMPLE_ROLE);
+    const { roleId } = resolveRole(String(req.query.role || DEFAULT_ROLE));
     const brief = await getSampleForRole(roleId);
-    res.json({ ...brief, role_used: resolveRoleConfig(roleId).roleId, cached: true });
+    res.json({ ...brief, role_used: roleId, cached: true });
   } catch (err) {
     console.error("sample by-role error:", err);
     res.status(500).json({ error: String(err.message || err) });
   }
 });
-
-// Kick off a background pre-warm of the default role at server boot so the very first
-// visitor to /demo or / gets the cached brief instantly. Doesn't await — boot continues.
-async function prewarmDefaultSample() {
-  try {
-    console.log("prewarm: generating default sample…");
-    await getSampleForRole(DEFAULT_SAMPLE_ROLE);
-    console.log("prewarm: default sample ready.");
-  } catch (err) {
-    console.warn("prewarm failed (non-fatal):", err.message || err);
-  }
-}
 
 /* ─── Anonymous try-before-signup brief ────────────────────── */
 
@@ -193,9 +166,12 @@ app.post("/api/brief/stream", async (req, res) => {
     res.write(`data: ${JSON.stringify(data)}\n\n`);
   };
 
+  // Listen on `res`: since Node 16 the request's own "close" fires once its body is read.
   let closed = false;
-  req.on("close", () => {
+  const disconnect = new AbortController();
+  res.on("close", () => {
     closed = true;
+    disconnect.abort();
   });
 
   try {
@@ -211,20 +187,25 @@ app.post("/api/brief/stream", async (req, res) => {
         topicWeights: topic_weights,
       },
       {
+        signal: disconnect.signal,
         onDelta: (chunk) => {
           if (closed) return;
           send("delta", { chunk });
         },
+        onChecking: () => {
+          if (!closed) send("checking", {});
+        },
         onComplete: (brief) => {
           if (closed) return;
           send("complete", brief);
-          scoreBriefAsync({ brief, requestId: crypto.randomBytes(6).toString("hex"), variantId: brief.variant_id }).catch(() => {});
+          scoreInBackground(brief);
         },
       }
     );
   } catch (err) {
+    if (closed) return;
     console.error("stream error:", err);
-    if (!closed) send("error", { message: String(err.message || err) });
+    send("error", { message: "The editor couldn't finish this one. Try again in a minute." });
   } finally {
     if (!closed) res.end();
   }
@@ -264,7 +245,7 @@ app.post("/api/brief", async (req, res) => {
       if (oldest) briefCache.delete(oldest);
     }
     // Fire-and-forget quality scoring — never blocks the response
-    scoreBriefAsync({ brief, requestId: crypto.randomBytes(6).toString("hex"), variantId: brief.variant_id }).catch(() => {});
+    scoreInBackground(brief);
     res.json({ ...brief, cached: false });
   } catch (err) {
     console.error("brief error:", err);
@@ -324,7 +305,7 @@ app.get("/beats", (_req, res) => {
   res.set("Content-Type", "text/html; charset=utf-8");
   res.send(`<!doctype html><html><head><meta charset="UTF-8"><title>Dispatch — sections</title>
   <meta name="description" content="Daily career-intelligence briefs by beat. AI-curated from HackerNews, GitHub Trending, arXiv, and more.">
-  <style>body{font-family:Georgia,serif;background:#0d0c0a;color:#f4ecdc;max-width:680px;margin:0 auto;padding:64px 24px;line-height:1.7}h1{font-family:'DM Serif Display',Georgia,serif;font-size:48px}a{color:#c9a14a;text-decoration:none}li{margin:10px 0}</style>
+  <style>body{font-family:Georgia,serif;background:#eeeae0;color:#1b1a17;max-width:680px;margin:0 auto;padding:64px 24px;line-height:1.7}h1{font-family:'Libre Caslon Condensed',Georgia,serif;font-weight:700;font-size:48px}a{color:#8f1d14;text-decoration:none}li{margin:10px 0}</style>
   </head><body>
   <h1>Dispatch · Sections</h1>
   <p>Daily AI-curated career-intelligence briefs, by beat:</p>
@@ -353,6 +334,7 @@ app.get("/beats/:slug", async (req, res) => {
         depth: "standard",
       });
       beatCache.set(beat.id, { at: Date.now(), brief });
+      scoreInBackground(brief);
     }
 
     // The OG image endpoint is keyed off a slug; reuse it for the beat by giving it a fabricated
@@ -374,7 +356,6 @@ const SOURCE_LABEL = {
   hackernews: "HackerNews",
   github_trending: "GitHub",
   lobsters: "Lobsters",
-  reddit: "Reddit",
   arxiv: "arXiv",
   show_hn: "Show HN",
 };
@@ -392,7 +373,7 @@ app.get("/p/:handle", async (req, res) => {
       bookmarks.length
         ? `${bookmarks.length} stories @${handle} has saved on Dispatch · Tech.`
         : `@${handle} is on Dispatch · Tech. No public clippings yet.`;
-    const ogUrl = `${req.protocol}://${req.get("host")}/api/og/profile-${encodeURIComponent(handle)}.png`;
+    const ogUrl = `${req.protocol}://${req.get("host")}/api/og/profiles/${encodeURIComponent(handle)}.png`;
 
     const items = bookmarks.length
       ? bookmarks
@@ -424,24 +405,24 @@ app.get("/p/:handle", async (req, res) => {
 <meta name="twitter:title" content="${esc(title)}" />
 <meta name="twitter:description" content="${esc(description)}" />
 <meta name="twitter:image" content="${esc(ogUrl)}" />
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Crimson+Pro:ital,wght@0,400;1,400&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Condensed:ital,wght@0,400..700;1,400..700&family=Libre+Franklin:wght@400..800&family=Manufacturing+Consent&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&display=swap" rel="stylesheet" />
 <style>
-  body{margin:0;background:#0d0c0a;color:#f4ecdc;font-family:'Crimson Pro',Georgia,serif;line-height:1.65}
+  body{margin:0;background:#eeeae0;color:#1b1a17;font-family:'Newsreader',Georgia,serif;line-height:1.65}
   a{color:inherit}
   .wrap{max-width:640px;margin:0 auto;padding:64px 24px 96px}
-  .kicker{font-family:Inter,system-ui,sans-serif;font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:#a89c84;font-weight:600}
-  .masthead{text-align:center;padding-bottom:24px;border-bottom:1px solid #3a3530}
-  .masthead h1{font-family:'DM Serif Display',Georgia,serif;font-size:64px;margin:8px 0 4px}
-  .handle{font-family:Inter,system-ui,sans-serif;font-size:14px;letter-spacing:0.18em;text-transform:uppercase;color:#c9a14a;margin-top:8px}
-  .role-line{font-family:'Crimson Pro',Georgia,serif;font-style:italic;color:#d9cfba;margin-top:8px}
+  .kicker{font-family:'Libre Franklin',Arial,sans-serif;font-size:12px;color:#5d584d;font-weight:600}
+  .masthead{text-align:center;padding-bottom:24px;border-bottom:1px solid #aaa495}
+  .masthead h1{font-family:'Libre Caslon Condensed',Georgia,serif;font-weight:700;font-size:64px;line-height:1.05;margin:8px 0 12px}
+  .handle{font-family:'Libre Franklin',Arial,sans-serif;font-size:14px;color:#8f1d14;margin-top:8px}
+  .role-line{font-family:'Newsreader',Georgia,serif;font-style:italic;color:#3a3731;margin-top:8px}
   ul{list-style:none;padding:0;margin:36px 0}
-  li{padding:16px 0;border-bottom:1px solid #3a3530}
-  .bm-meta{font-family:Inter,system-ui,sans-serif;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#a89c84;margin-bottom:6px}
-  .bm-title{font-family:'DM Serif Display',Georgia,serif;font-size:21px;line-height:1.2;color:#f4ecdc;text-decoration:none}
-  .bm-title:hover{color:#c9a14a}
-  .empty{font-style:italic;color:#a89c84;text-align:center;padding:48px 0;border-bottom:none}
-  .colophon{text-align:center;color:#a89c84;font-size:12px;margin-top:64px;font-style:italic}
-  .colophon a{color:#c9a14a;text-decoration:none}
+  li{padding:16px 0;border-bottom:1px solid #aaa495}
+  .bm-meta{font-family:'Libre Franklin',Arial,sans-serif;font-size:12px;color:#5d584d;margin-bottom:6px}
+  .bm-title{font-family:'Libre Caslon Condensed',Georgia,serif;font-weight:700;font-size:21px;line-height:1.2;color:#1b1a17;text-decoration:none}
+  .bm-title:hover{color:#8f1d14}
+  .empty{font-style:italic;color:#5d584d;text-align:center;padding:48px 0;border-bottom:none}
+  .colophon{text-align:center;color:#5d584d;font-size:12px;margin-top:64px;font-style:italic}
+  .colophon a{color:#8f1d14;text-decoration:none}
 </style>
 </head><body>
 <div class="wrap">
@@ -493,25 +474,25 @@ app.get("/reports", async (req, res) => {
     const items = rows.length
       ? rows
           .map(
-            (r) => `<li style="margin:18px 0;padding-bottom:18px;border-bottom:1px solid #3a3530">
+            (r) => `<li style="margin:18px 0;padding-bottom:18px;border-bottom:1px solid #aaa495">
               <a href="/reports/${esc(r.slug)}" style="text-decoration:none;color:inherit">
-                <div style="font-family:Inter,system-ui,sans-serif;font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:#c9a14a">${esc(r.topic || "Dispatch Reports")}${r.published_at ? ` · ${new Date(r.published_at).toLocaleDateString()}` : ""}</div>
-                <div style="font-family:'DM Serif Display',Georgia,serif;font-size:28px;line-height:1.18;margin:6px 0 4px;color:#f4ecdc">${esc(r.title)}</div>
-                ${r.subtitle ? `<div style="font-family:'Crimson Pro',Georgia,serif;font-style:italic;color:#d9cfba">${esc(r.subtitle)}</div>` : ""}
+                <div style="font-family:'Libre Franklin',Arial,sans-serif;font-size:12px;color:#8f1d14">${esc(r.topic || "Dispatch Reports")}${r.published_at ? ` · ${new Date(r.published_at).toLocaleDateString()}` : ""}</div>
+                <div style="font-family:'Libre Caslon Condensed',Georgia,serif;font-weight:700;font-size:28px;line-height:1.18;margin:6px 0 4px;color:#1b1a17">${esc(r.title)}</div>
+                ${r.subtitle ? `<div style="font-family:'Newsreader',Georgia,serif;font-style:italic;color:#3a3731">${esc(r.subtitle)}</div>` : ""}
               </a>
             </li>`
           )
           .join("")
-      : `<li style="font-family:'Crimson Pro',Georgia,serif;font-style:italic;color:#a89c84">No reports yet.</li>`;
+      : `<li style="font-family:'Newsreader',Georgia,serif;font-style:italic;color:#5d584d">No reports yet.</li>`;
 
     res.set("Content-Type", "text/html; charset=utf-8");
     res.send(`<!doctype html><html><head><meta charset="UTF-8"><title>Dispatch Reports</title>
 <meta name="description" content="Occasional long-form Dispatch Reports synthesized from a week of editions.">
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Crimson+Pro:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-<style>body{font-family:'Crimson Pro',Georgia,serif;background:#0d0c0a;color:#f4ecdc;max-width:680px;margin:0 auto;padding:64px 24px;line-height:1.65}h1{font-family:'DM Serif Display',Georgia,serif;font-size:56px;margin:0 0 16px}a{color:inherit}ul{list-style:none;padding:0;margin:32px 0}.back{color:#c9a14a;text-decoration:none;font-family:Inter,system-ui,sans-serif;font-size:11px;letter-spacing:0.18em;text-transform:uppercase}</style>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Condensed:ital,wght@0,400..700;1,400..700&family=Libre+Franklin:wght@400..800&family=Manufacturing+Consent&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&display=swap" rel="stylesheet" />
+<style>body{font-family:'Newsreader',Georgia,serif;background:#eeeae0;color:#1b1a17;max-width:680px;margin:0 auto;padding:64px 24px;line-height:1.65}h1{font-family:'Libre Caslon Condensed',Georgia,serif;font-weight:700;font-size:56px;margin:0 0 16px}a{color:inherit}ul{list-style:none;padding:0;margin:32px 0}.back{color:#8f1d14;text-decoration:none;font-family:'Libre Franklin',Arial,sans-serif;font-size:12px}</style>
 </head><body>
-<h1>Dispatch <span style="color:#c9a14a">·</span> Reports</h1>
-<p style="font-family:'Crimson Pro',Georgia,serif;font-style:italic;color:#d9cfba;max-width:32rem">Long-form pieces synthesized from a week of daily editions. Occasional, careful, careerist.</p>
+<h1>Dispatch <span style="color:#8f1d14">·</span> Reports</h1>
+<p style="font-family:'Newsreader',Georgia,serif;font-style:italic;color:#3a3731;max-width:32rem">Long-form pieces synthesized from a week of daily editions. Occasional, careful, careerist.</p>
 <ul>${items}</ul>
 <p style="margin-top:48px"><a href="${esc(appUrl)}/" class="back">← Back to Dispatch</a></p>
 </body></html>`);
@@ -552,6 +533,24 @@ app.get("/api/og/reports/:slug.png", async (req, res) => {
     res.send(buf);
   } catch (err) {
     console.error("report og error:", err.message);
+    res.status(500).send("og failed");
+  }
+});
+
+app.get("/api/og/profiles/:handle.png", async (req, res) => {
+  try {
+    const user = await getUserByHandle(req.params.handle.toLowerCase());
+    if (!user) return res.status(404).send("not found");
+    const buf = await renderEditionOG({
+      headline: `@${user.handle}'s clippings`,
+      edition_date: new Date().toISOString().slice(0, 10),
+      role: user.role,
+    });
+    res.set("Content-Type", "image/png");
+    res.set("Cache-Control", "public, max-age=21600");
+    res.send(buf);
+  } catch (err) {
+    console.error("profile og error:", err.message);
     res.status(500).send("og failed");
   }
 });
@@ -695,7 +694,7 @@ app.get("/story/:slug/:ref", async (req, res) => {
 <meta name="twitter:description" content="${esc(description)}" />
 <meta name="twitter:image" content="${esc(ogUrl)}" />
 <meta http-equiv="refresh" content="0; url=${esc(story.url)}" />
-<style>body{font-family:Georgia,serif;background:#0d0c0a;color:#f4ecdc;text-align:center;padding:80px 20px}a{color:#c9a14a}</style>
+<style>body{font-family:Georgia,serif;background:#eeeae0;color:#1b1a17;text-align:center;padding:80px 20px}a{color:#8f1d14}</style>
 </head><body>
 <p>Opening the story&hellip; <a href="${esc(story.url)}">tap here if it doesn't load</a>.</p>
 <p style="margin-top:24px"><a href="${esc(appUrl)}/edition/${esc(slug)}">See the full edition this story is from →</a></p>
@@ -713,7 +712,8 @@ app.get("/share/:slug", async (req, res) => {
     const edition = await getEditionBySlug(slug);
     const appUrl = process.env.APP_URL || "http://localhost:5173";
     const ogUrl = `${req.protocol}://${req.get("host")}/api/og/${slug}.png`;
-    const editionUrl = `${appUrl}/edition/${slug}`;
+    const team = typeof req.query.team === "string" ? `?team=${encodeURIComponent(req.query.team)}` : "";
+    const editionUrl = `${appUrl}/edition/${encodeURIComponent(slug)}${team}`;
     const title = edition?.data?.headline
       ? `Dispatch · Tech — ${edition.data.headline}`
       : "Dispatch · Tech";
@@ -739,10 +739,10 @@ app.get("/share/:slug", async (req, res) => {
   <meta name="twitter:description" content="${esc(description)}" />
   <meta name="twitter:image" content="${esc(ogUrl)}" />
   <meta http-equiv="refresh" content="0; url=${esc(editionUrl)}" />
-  <style>body{font-family:Georgia,serif;background:#0d0c0a;color:#f4ecdc;text-align:center;padding:80px 20px}</style>
+  <style>body{font-family:Georgia,serif;background:#eeeae0;color:#1b1a17;text-align:center;padding:80px 20px}</style>
 </head>
 <body>
-  <p>Opening the edition&hellip; <a href="${esc(editionUrl)}" style="color:#c9a14a">tap here if it doesn't load</a>.</p>
+  <p>Opening the edition&hellip; <a href="${esc(editionUrl)}" style="color:#8f1d14">tap here if it doesn't load</a>.</p>
 </body>
 </html>`);
   } catch (err) {
@@ -772,32 +772,41 @@ app.use("/api/slack", slackRouter);
 app.use("/api/push", pushRouter);
 app.use("/api/unsubscribe", unsubscribeRouter);
 app.use("/api/cron", cronRouter);
+if (MAIL_DIR) app.use("/api/outbox", outboxRouter);
 
-// Wave N Day 1 — Sentry error handler MUST be the last middleware.
-// Catches anything thrown by route handlers; original error still propagates to Express.
-if (process.env.SENTRY_DSN) {
-  app.use(Sentry.Handlers?.errorHandler?.() || ((_err, _req, _res, next) => next(_err)));
+if (process.env.SENTRY_DSN) Sentry.setupExpressErrorHandler(app);
+
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = err.status || 500;
+  if (status >= 500) {
+    console.error(`${req.method} ${req.path} failed:`, err.message);
+    captureError(err, { route: req.path });
+  }
+  res.status(status).json({ error: status >= 500 ? "something went wrong" : err.message });
+});
+
+function start() {
+  // Keep the process alive if any route leaks an async error.
+  process.on("unhandledRejection", (err) => {
+    console.error("unhandledRejection:", err?.message || err);
+    captureError(err, { source: "unhandledRejection" });
+  });
+  process.on("uncaughtException", (err) => {
+    console.error("uncaughtException:", err?.message || err);
+    captureError(err, { source: "uncaughtException" });
+  });
+
+  // Render sends SIGTERM on redeploy; flush analytics first.
+  process.on("SIGTERM", async () => {
+    console.log("SIGTERM received, flushing analytics…");
+    await flushPosthog();
+    process.exit(0);
+  });
+
+  app.listen(PORT, () => {
+    console.log(`dispatch server on :${PORT}`);
+  });
 }
 
-// Safety net — keep the process alive if any route leaks an async error
-process.on("unhandledRejection", (err) => {
-  console.error("unhandledRejection:", err?.message || err);
-  captureError(err, { source: "unhandledRejection" });
-});
-process.on("uncaughtException", (err) => {
-  console.error("uncaughtException:", err?.message || err);
-  captureError(err, { source: "uncaughtException" });
-});
-
-// Graceful flush of analytics on SIGTERM (Render sends this on redeploy)
-process.on("SIGTERM", async () => {
-  console.log("SIGTERM received, flushing analytics…");
-  await flushPosthog();
-  process.exit(0);
-});
-
-app.listen(PORT, () => {
-  console.log(`dispatch server on :${PORT}`);
-  // Fire-and-forget — don't block boot
-  prewarmDefaultSample();
-});
+if (process.argv[1] === fileURLToPath(import.meta.url)) start();

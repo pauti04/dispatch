@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { withTimeout, callOpenAIWithRetry, TimeoutError } from "../openai-utils.js";
 
 describe("withTimeout()", () => {
@@ -60,6 +60,14 @@ describe("callOpenAIWithRetry()", () => {
     expect(calls).toBe(2);
   });
 
+  it("gives up at once on a limit that resets tomorrow", async () => {
+    const fn = vi.fn(async () => {
+      throw Object.assign(new Error("429 Embed content requests per day limit exceeded"), { status: 429 });
+    });
+    await expect(callOpenAIWithRetry(fn, { endpoint: "test" })).rejects.toThrow("per day");
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
   it("retries on rate-limit 429", async () => {
     let calls = 0;
     const fn = async () => {
@@ -74,6 +82,16 @@ describe("callOpenAIWithRetry()", () => {
     const result = await callOpenAIWithRetry(fn, { timeoutMs: 100, endpoint: "test" });
     expect(result).toBe("ok");
     expect(calls).toBe(2);
+  });
+
+  it("does not retry when the account is out of credits", async () => {
+    let calls = 0;
+    const fn = async () => {
+      calls++;
+      throw Object.assign(new Error("no credits"), { status: 429, type: "insufficient_quota" });
+    };
+    await expect(callOpenAIWithRetry(fn, { timeoutMs: 100, endpoint: "test" })).rejects.toThrow("no credits");
+    expect(calls).toBe(1);
   });
 
   it("gives up after exactly one retry (max 2 attempts total)", async () => {
@@ -102,5 +120,34 @@ describe("callOpenAIWithRetry()", () => {
     const result = await callOpenAIWithRetry(fn, { timeoutMs: 30, endpoint: "test" });
     expect(result).toBe("fast");
     expect(calls).toBe(2);
+  });
+
+  it("spaces calls out when OPENAI_MAX_RPM is set", async () => {
+    process.env.OPENAI_MAX_RPM = "1200"; // one every 50 ms
+    try {
+      const started = Date.now();
+      await Promise.all([1, 2, 3].map(() => callOpenAIWithRetry(async () => "ok", { endpoint: "test" })));
+      expect(Date.now() - started).toBeGreaterThanOrEqual(95);
+    } finally {
+      delete process.env.OPENAI_MAX_RPM;
+    }
+  });
+
+  // Last, because moving the clock forward also moves the next free slot.
+  it("waits longer and tries twice more on a free key", async () => {
+    vi.useFakeTimers();
+    vi.stubEnv("OPENAI_MAX_RPM", "600");
+    let calls = 0;
+    const fn = async () => {
+      if (++calls < 3) throw Object.assign(new Error("busy"), { status: 503 });
+      return "ok";
+    };
+    const result = callOpenAIWithRetry(fn, { endpoint: "test" });
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(calls).toBe(1);
+    await vi.advanceTimersByTimeAsync(30_000);
+    await expect(result).resolves.toBe("ok");
+    vi.unstubAllEnvs();
+    vi.useRealTimers();
   });
 });

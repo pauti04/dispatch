@@ -10,7 +10,7 @@ The last step before going live. Re-run the staging smoke test with prod-shaped 
 cd "/Users/pauti/demo use/dispatch/server"
 
 # 50 synthetic users with realistic role + beats distribution
-DATABASE_URL="postgres://staging..." node << 'EOF'
+DATABASE_URL="postgres://staging..." node --input-type=module << 'EOF'
 import { sql, findOrCreateUserByEmail, upsertPrefs } from "./db.js";
 
 const ROLES = ["software_engineer", "ml_engineer", "data_engineer", "security_pro", "devops_sre", "engineering_manager", "ml_learner"];
@@ -71,7 +71,7 @@ Watch the Render logs in real-time. Run this a few times across different UTC ho
 
 ### Code quality
 - [ ] `npm run build` (client) finishes without errors
-- [ ] `node --check` on every changed server file (`server.js`, `cron.js`, `brief.js`, `email.js`, `auth.js`, `db.js`, `routes/auth.js`, `routes/me.js`, `observability.js`, `openai-utils.js`, `usage.js`, `quality.js`, `embeddings.js`, `tts.js`, `slack.js`, `routes/slack.js`)
+- [ ] CI is green on the commit you are deploying
 - [ ] `git status` shows expected files; no accidental commits of `.env`, secrets, or build artifacts
 - [ ] `git log --oneline -20` reads like a coherent story; no "wip" or "fix typo" sequences
 
@@ -105,7 +105,7 @@ Watch the Render logs in real-time. Run this a few times across different UTC ho
 - [ ] `interest_list` rows for the email are cleaned
 
 ### Data integrity
-- [ ] Migrations 001-018 all show in `_migrations` table
+- [ ] Migrations 001-019 all show in `_migrations` table
 - [ ] No errors in any migration run
 - [ ] `usage_log` has rows for every brief, embedding, judge, TTS call
 - [ ] `brief_scores` has rows for every generated brief
@@ -113,7 +113,7 @@ Watch the Render logs in real-time. Run this a few times across different UTC ho
 
 ### User-facing
 - [ ] `/` landing loads in <2s after cold start (or <500ms warm)
-- [ ] `/demo` annotated edition loads in <1s (pre-warm hit)
+- [ ] `/demo` shows the latest published edition
 - [ ] `/try` brief stream starts streaming in <2s
 - [ ] All routes mentioned in README work
 - [ ] Footer links match the navigation surgery from Wave M.4 (no Discover / Streak / Referrals promo)
@@ -133,7 +133,7 @@ Watch the Render logs in real-time. Run this a few times across different UTC ho
 - [ ] The Take landed appropriately in 80%+ of test briefs (not vague, not "skipped" too often)
 - [ ] No banned phrases appeared in any test brief (grep `usage_log` or read briefs directly)
 
-### Domain + deliverability (when applicable)
+### Domain + deliverability
 - [ ] Custom domain DKIM/SPF/DMARC verified (mail-tester.com score ≥ 8.5/10)
 - [ ] `FROM_EMAIL` updated to custom domain
 - [ ] Old `onboarding@resend.dev` is no longer in use

@@ -2,41 +2,28 @@ import { Link } from "react-router-dom";
 import Masthead from "./Masthead.jsx";
 import PageMeta from "./PageMeta.jsx";
 
-/**
- * Shown when an authed feature is accessed in the static demo deploy.
- * Replaces the previous ugly raw-error states ("expected JSON, got text/plain",
- * "X UNAVAILABLE") with a friendly editor-voiced explanation.
- */
-export default function DemoModeNotice({ feature, subscript = "A demo, not a subscription" }) {
-  const metaTitle = feature ? `${feature} · demo mode` : "Demo mode";
-  const metaDesc = feature
-    ? `${feature} requires a real Dispatch subscription. You're viewing the unlisted public demo — try the annotated edition at /demo.`
-    : "You're viewing the unlisted public demo of Dispatch. Try the annotated edition at /demo.";
+/** Shown in place of a page that needs an account when the site runs without a backend. */
+export default function DemoModeNotice({ feature, subscript = "The public site" }) {
+  const name = feature || "This page";
   return (
     <>
-      <PageMeta title={metaTitle} description={metaDesc} />
+      <PageMeta
+        title={`${name} · demo mode`}
+        description={`${name} needs the live service. The public site carries the editions, the archive, and the story behind Dispatch.`}
+      />
       <Masthead subscript={subscript} />
       <main id="main" tabIndex={-1} className="max-w-xl mx-auto px-6 py-20 text-center">
         <p className="eyebrow mb-4">Demo mode</p>
-        <h2 className="font-display text-3xl md:text-4xl text-paper leading-tight mb-5">
-          {feature || "This page"} works for real subscribers.
+        <h2 className="font-display text-3xl md:text-4xl text-ink leading-tight mb-5">
+          {name} needs the live service.
         </h2>
-        <p className="font-serif-body text-paper-dim leading-relaxed mb-8">
-          You're reading the public demo of Dispatch — the front pages, the
-          annotated edition, the manifesto. {feature || "This view"}{" "}
-          requires a real account and a live backend, neither of which lives in
-          this static deploy.
-        </p>
-        <p className="font-serif-body italic text-paper-dim mb-10">
-          When Dispatch ships for real subscribers, this is where{" "}
-          {feature
-            ? feature.toLowerCase()
-            : "your account, archive, bookmarks, search, and streak"}{" "}
-          would live.
+        <p className="font-serif-body text-ink-dim leading-relaxed mb-10">
+          This is the public site: the published editions, the archive, and the story behind
+          Dispatch. Accounts and email delivery run on a backend that isn't open to readers yet.
         </p>
         <div className="flex items-center justify-center gap-3 flex-wrap mb-10">
-          <Link to="/demo" className="btn-primary">
-            See today's brief →
+          <Link to="/today" className="btn-primary">
+            Read the latest edition
           </Link>
           <Link to="/showcase" className="btn-ghost">
             About this project
@@ -44,15 +31,15 @@ export default function DemoModeNotice({ feature, subscript = "A demo, not a sub
         </div>
         <hr className="rule-double mt-12 mb-4" />
         <p className="kicker">
-          <Link to="/manifesto" className="text-gold hover:text-paper">
+          <Link to="/archive" className="text-spot hover:text-ink">
+            Archive
+          </Link>
+          <span className="mx-3 text-muted">·</span>
+          <Link to="/manifesto" className="text-spot hover:text-ink">
             Manifesto
           </Link>
           <span className="mx-3 text-muted">·</span>
-          <Link to="/press" className="text-gold hover:text-paper">
-            Press kit
-          </Link>
-          <span className="mx-3 text-muted">·</span>
-          <Link to="/say-hi" className="text-gold hover:text-paper">
+          <Link to="/say-hi" className="text-spot hover:text-ink">
             Say hi
           </Link>
         </p>

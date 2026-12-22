@@ -2,7 +2,8 @@ import crypto from "node:crypto";
 import OpenAI from "openai";
 import dotenv from "dotenv";
 import {
-  findUsersDueThisHour,
+  findEditionForToday,
+  findUsersDueNow,
   insertEdition,
   markEditionSent,
   markEditionFailed,
@@ -42,10 +43,65 @@ function todayInTimezone(tz) {
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
+async function loadShared() {
+  const [pool, letters, founderNoteAll] = await Promise.all([
+    fetchSourcePool(),
+    listYesterdayBestLetters(2).catch(() => []),
+    getActiveFounderNote({ audience: "all" }).catch(() => null),
+  ]);
+  return { pool, letters, founderNoteAll };
+}
+
+/** `u` is a users row joined with its prefs. */
+async function composeEdition(u, { pool, letters, founderNoteAll }) {
+  const [pastEditions, pastEditorPicks, readerSignal] = await Promise.all([
+    listRecentEditionsForUser(u.id, 5).catch(() => []),
+    listPastEditorPicksForUser(u.id, 30, 7).catch(() => []),
+    getReaderSignal(u.id, 30).catch(() => null),
+  ]);
+  const brief = await generateBrief({
+    userId: u.id,
+    role: u.role,
+    skillLevel: u.skill_level,
+    domains: u.topics,
+    depth: u.depth,
+    excludeTopics: u.exclude_topics,
+    topicWeights: u.topic_weights,
+    sourcePool: pool,
+    pastEditions,
+    pastEditorPicks,
+    letters,
+    readerSignal,
+  });
+
+  // An admin's note to themselves takes priority over the one for everyone.
+  const selfNote = await getActiveFounderNote({ audience: "self", userId: u.id }).catch(() => null);
+  const note = selfNote || founderNoteAll;
+  if (note) brief.founder_note = { body: note.body, at: note.created_at };
+  return brief;
+}
+
+/**
+ * Writes today's edition for a reader who doesn't want to wait for the morning run, and returns
+ * its slug. It takes the day's slot, so there is one a day; asking again returns the same one.
+ */
+export async function writeEditionNow(u) {
+  const editionDate = todayInTimezone(u.timezone);
+  const existing = await findEditionForToday(u.id, editionDate);
+  if (existing && existing.status !== "failed") return existing.slug;
+
+  const brief = await composeEdition(u, await loadShared());
+  const inserted = await insertEdition({ userId: u.id, editionDate, slug: makeSlug(), data: brief });
+  if (!inserted) return (await findEditionForToday(u.id, editionDate)).slug;
+  await markEditionSent(inserted.id);
+  scoreBriefAsync({ brief, editionSlug: inserted.slug, variantId: brief.variant_id }).catch(() => {});
+  return inserted.slug;
+}
+
 export async function runDispatchHour() {
-  const dueUsers = await findUsersDueThisHour();
+  const dueUsers = await findUsersDueNow();
   if (!dueUsers.length) {
-    console.log("cron: no users due this hour");
+    console.log("cron: no users due");
     track("system", events.CRON_RUN, { due: 0, dispatched: 0 });
     return { dispatched: 0 };
   }
@@ -55,11 +111,7 @@ export async function runDispatchHour() {
   let letters;
   let founderNoteAll;
   try {
-    [pool, letters, founderNoteAll] = await Promise.all([
-      fetchSourcePool(),
-      listYesterdayBestLetters(2).catch(() => []),
-      getActiveFounderNote({ audience: "all" }).catch(() => null),
-    ]);
+    ({ pool, letters, founderNoteAll } = await loadShared());
   } catch (err) {
     console.error("cron: source pool fetch failed:", err.message);
     captureError(err, { source: "cron.fetchSourcePool" });
@@ -72,30 +124,7 @@ export async function runDispatchHour() {
     const slug = makeSlug();
 
     try {
-      const [pastEditions, pastEditorPicks, readerSignal] = await Promise.all([
-        listRecentEditionsForUser(u.id, 5).catch(() => []),
-        listPastEditorPicksForUser(u.id, 30, 7).catch(() => []),
-        getReaderSignal(u.id, 30).catch(() => null),
-      ]);
-      const brief = await generateBrief({
-        role: u.role,
-        skillLevel: u.skill_level,
-        domains: u.topics,
-        depth: u.depth,
-        excludeTopics: u.exclude_topics,
-        topicWeights: u.topic_weights,
-        sourcePool: pool,
-        pastEditions,
-        pastEditorPicks,
-        letters,
-        readerSignal,
-      });
-
-      // Wave N+ — attach the active founder note to this user's brief.
-      // Audience "self" (admin's own test notes) takes priority over the global "all" note.
-      const selfNote = await getActiveFounderNote({ audience: "self", userId: u.id }).catch(() => null);
-      const note = selfNote || founderNoteAll;
-      if (note) brief.founder_note = { body: note.body, at: note.created_at };
+      const brief = await composeEdition(u, { pool, letters, founderNoteAll });
 
       const inserted = await insertEdition({
         userId: u.id,
@@ -135,7 +164,7 @@ export async function runDispatchHour() {
       });
       // We don't have the inserted.id if insert failed before; best-effort mark
       try {
-        const row = await findEditionForUserDate(u.id, editionDate);
+        const row = await findEditionForToday(u.id, editionDate);
         if (row) await markEditionFailed(row.id);
       } catch {}
     }
@@ -147,23 +176,19 @@ export async function runDispatchHour() {
   return { dispatched, total: dueUsers.length };
 }
 
-async function findEditionForUserDate(userId, dateIso) {
-  const { findEditionForToday } = await import("./db.js");
-  return findEditionForToday(userId, dateIso);
-}
-
 /* ─── Week-in-Review (Sunday digest) ────────────────────────── */
 
 /**
  * Generates and sends a "what mattered this week" digest to every active user.
  * Reads each user's past 5 weekday editions, asks the LLM to synthesize.
- * Idempotent per user × week (uses a deterministic edition_date of "yyyy-mm-dd-wir").
+ * Idempotent per user × day: the digest takes that day's edition slot.
  */
 export async function runWeeklyReview() {
   const users = await sql`
     select id, email, name, timezone, send_days, unsubscribe_token
     from users
     where status = 'active'
+      and (paused_until is null or paused_until <= now())
   `;
   if (!users.length) {
     console.log("weekly: no active users");
@@ -183,7 +208,7 @@ export async function runWeeklyReview() {
       if (!digest) continue;
 
       const slug = crypto.randomBytes(6).toString("base64url");
-      const editionDate = `${todayInTimezone(u.timezone)}-wir`.slice(0, 10);
+      const editionDate = todayInTimezone(u.timezone);
 
       const inserted = await insertEdition({
         userId: u.id,
@@ -206,7 +231,6 @@ export async function runWeeklyReview() {
         pull_quote: digest.pull_quote,
         quoted: Array.isArray(digest.quoted) ? digest.quoted.slice(0, 3) : [],
         sections: digest.sections || [],
-        counts: { hn: 0, gh: 0, lobsters: 0, reddit: 0, arxiv: 0, show_hn: 0, clusters: 0 },
       };
       await sendBriefEmail({ user: u, brief, slug: inserted.slug, viewToken });
       await markEditionSent(inserted.id);
@@ -233,9 +257,9 @@ async function generateWeeklyDigest(editions) {
 
   // Collect the past week's daily pull quotes for the "Quoted" wrap.
   const weekQuotes = editions
-    .map((e) => e.data?.pull_quote)
-    .filter(Boolean)
-    .slice(0, 7);
+    .filter((e) => e.data?.pull_quote)
+    .slice(0, 7)
+    .map((e) => `[${e.edition_date}] "${e.data.pull_quote}"`);
 
   const prompt = `You are the editor of Dispatch, writing a "Week in Review" digest for one reader from their last week's daily briefs. Voice: thoughtful, observed, dry — same retro newspaper editor voice as the daily.
 
@@ -271,7 +295,7 @@ EDITIONS THIS WEEK:
 ${summaries}
 
 DAILY PULL QUOTES FROM THIS WEEK (for the Quoted wrap):
-${weekQuotes.length ? weekQuotes.map((q, i) => `[${editions[i]?.edition_date || "?"}] "${q}"`).join("\n") : "(none)"}`;
+${weekQuotes.join("\n") || "(none)"}`;
 
   const resp = await openai.chat.completions.create({
     model: OPENAI_MODEL,

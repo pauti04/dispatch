@@ -1,12 +1,15 @@
 // Lighthouse audit — runs against key pages on the live URL.
 // Reports Performance / Accessibility / Best Practices / SEO scores per page,
 // then surfaces the top opportunities (savings > 100ms) and any failed
-// best-practice audits so the polish list stays short and actionable.
+// best-practice audits so the polish list stays short and actionable. Exits 1 when a page drops
+// below the floors; performance depends too much on the machine to gate on.
 import lighthouse from "lighthouse";
 import * as chromeLauncher from "chrome-launcher";
 
 const URL = process.env.URL || "https://dispatch-six-rho.vercel.app";
-const ROUTES = ["/", "/demo", "/showcase", "/manifesto", "/today"];
+// Pass paths as arguments to audit only those.
+const ROUTES = process.argv.length > 2 ? process.argv.slice(2) : ["/", "/stack", "/demo", "/showcase", "/manifesto", "/today"];
+const FLOORS = { a11y: 95, bp: 100 };
 
 const chrome = await chromeLauncher.launch({
   chromeFlags: ["--headless=new", "--no-sandbox", "--disable-gpu"],
@@ -23,6 +26,8 @@ for (const path of ROUTES) {
     output: "json",
     logLevel: "error",
     onlyCategories: ["performance", "accessibility", "best-practices", "seo"],
+    // A local build is served over plain HTTP, so these two can only fail there.
+    skipAudits: URL.startsWith("http:") ? ["is-on-https", "redirects-http"] : [],
   });
   const { categories, audits } = runner.lhr;
   const row = {
@@ -99,4 +104,10 @@ if (Object.keys(failedAudits).length) {
   }
 } else {
   console.log(`\n# All best-practices + SEO audits passed.`);
+}
+
+const below = summaries.filter((r) => r.a11y < FLOORS.a11y || r.bp < FLOORS.bp);
+if (below.length) {
+  console.log(`\nBelow the floor (accessibility ${FLOORS.a11y}, best practices ${FLOORS.bp}): ${below.map((r) => r.path).join(", ")}`);
+  process.exitCode = 1;
 }

@@ -1,0 +1,57 @@
+name: Daily edition
+
+# Writes the public edition every weekday and commits it to the `editions` branch, which the site
+# reads. Needs one repository secret: GEMINI_API_KEY (a free key is enough) or OPENAI_API_KEY.
+# Gemini is used when both are set. The branch is created on the first run.
+
+on:
+  schedule:
+    - cron: "30 10 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-edition
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EDITIONS: ${{ github.workspace }}/.editions
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Open the editions branch
+        run: bash scripts/open-editions-branch.sh "$EDITIONS"
+
+      - name: Write today's edition
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          if [ -n "$GEMINI_API_KEY" ]; then . scripts/use-gemini.sh; fi
+          if [ -z "$OPENAI_API_KEY" ]; then
+            echo "::warning::Neither GEMINI_API_KEY nor OPENAI_API_KEY is set, so no edition was written."
+            exit 0
+          fi
+          npm ci --prefix server --no-audit --no-fund
+          node server/scripts/publish-edition.js "$EDITIONS"
+
+      - name: Publish
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cd "$EDITIONS"
+          git add -A
+          git diff --cached --quiet || git commit -m "Edition for $(date -u +%F)"
+          git push origin HEAD:editions

@@ -11,6 +11,9 @@ const URL = process.env.URL || "https://dispatch-six-rho.vercel.app";
 const ROUTES = [
   { path: "/", name: "Landing" },
   { path: "/demo", name: "Demo (annotated brief)" },
+  { path: "/stack", name: "Stack check" },
+  { path: "/archive", name: "Archive" },
+  { path: "/edition/2026-05-19", name: "A public edition" },
   { path: "/showcase", name: "Showcase (about this project)" },
   { path: "/today", name: "Today (public sample)" },
   { path: "/about", name: "About" },
@@ -82,8 +85,10 @@ console.log("=".repeat(78));
 const issues = [];
 
 for (const route of ROUTES) {
-  const desktop = await checkRoute(browser, route, { width: 1280, height: 900 });
-  const mobile = await checkRoute(browser, route, { width: 375, height: 800 });
+  const [desktop, mobile] = await Promise.all([
+    checkRoute(browser, route, { width: 1280, height: 900 }),
+    checkRoute(browser, route, { width: 375, height: 800 }),
+  ]);
   console.log(`\n## ${route.name} — ${route.path}`);
   console.log(`  title:         "${desktop.meta.title}"`);
   console.log(`  description:   ${desktop.meta.description ? `"${desktop.meta.description.slice(0, 80)}..."` : "MISSING"}`);

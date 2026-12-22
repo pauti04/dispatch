@@ -1,64 +1,54 @@
-import { describe, it, expect } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const create = vi.hoisted(() => vi.fn());
+vi.mock("openai", () => ({ default: class { embeddings = { create }; } }));
+
 import { prefilterPoolByBeats } from "../embeddings.js";
 
-// These tests exercise the GRACEFUL DEGRADATION path of the pre-filter:
-// when OPENAI_API_KEY is missing or the API errors, prefilterPoolByBeats
-// returns the input clusters unchanged. That's what production relies on
-// when the cost-optimization step is unavailable.
+const cluster = (title) => ({ primary: { kind: "hn", ref: title, item: { title } }, refs: [] });
+const titles = (clusters) => clusters.map((c) => c.primary.item.title);
 
-function cluster(title) {
-  return {
-    primary: {
-      kind: "hn",
-      item: { title, url: `https://example.com/${title.replace(/\s+/g, "-")}` },
-      ref: "HN" + Math.random().toString(36).slice(2, 6),
-    },
-    refs: [],
-  };
-}
+// Two dimensions are enough: how much a text is about databases, and how much about cooking.
+const embed = async ({ input }) => ({
+  data: input.map((text) => ({ embedding: [/database|postgres|sql/.test(text) ? 1 : 0.1, /cook|recipe/.test(text) ? 1 : 0.1] })),
+  usage: {},
+});
 
-describe("prefilterPoolByBeats() graceful degradation", () => {
-  it("returns input unchanged when domains is empty", async () => {
-    const pool = [cluster("a"), cluster("b"), cluster("c")];
-    const result = await prefilterPoolByBeats({ clusters: pool, domains: [], topN: 2 });
-    expect(result).toBe(pool); // exact same reference
+describe("prefilterPoolByBeats()", () => {
+  beforeEach(() => {
+    create.mockReset().mockImplementation(embed);
   });
 
-  it("returns input unchanged when pool is already <= topN", async () => {
+  it("keeps the clusters closest to the reader's beats", async () => {
+    const pool = ["cook a stew", "postgres tuning", "recipe apps", "sql joins", "cooking with gas"].map(cluster);
+    const kept = await prefilterPoolByBeats({ clusters: pool, domains: ["database engineering"], topN: 2 });
+    expect(titles(kept).sort()).toEqual(["postgres tuning", "sql joins"]);
+  });
+
+  it("makes no API call when there is nothing to cut", async () => {
     const pool = [cluster("a"), cluster("b")];
-    const result = await prefilterPoolByBeats({
-      clusters: pool,
-      domains: ["Backend"],
-      topN: 30,
-    });
-    expect(result).toBe(pool);
+    expect(await prefilterPoolByBeats({ clusters: pool, domains: ["Backend"], topN: 30 })).toBe(pool);
+    expect(await prefilterPoolByBeats({ clusters: pool, domains: [], topN: 1 })).toBe(pool);
+    expect(create).not.toHaveBeenCalled();
   });
 
-  it("returns input unchanged on any API failure", async () => {
-    // With a guaranteed-bogus API key, the embeddings call will fail.
-    // The function must catch and return the full input.
-    process.env.OPENAI_API_KEY = "sk-definitely-invalid-key-for-test";
-    const pool = Array.from({ length: 40 }, (_, i) => cluster(`Story ${i}`));
-    const result = await prefilterPoolByBeats({
-      clusters: pool,
-      domains: ["Backend Development"],
-      topN: 5,
+  it("after a failure part-way, only asks for what it is still missing", async () => {
+    const pool = Array.from({ length: 80 }, (_, i) => cluster(`half-cached story ${i}`));
+    const ask = () => prefilterPoolByBeats({ clusters: pool, domains: ["half-cached beat"], topN: 5 });
+    create.mockImplementation(async (req) => {
+      if (req.input.includes("half-cached story 60")) throw Object.assign(new Error("over quota"), { status: 401 });
+      return embed(req);
     });
-    // Either it's the same pool (graceful failure) OR it's a filtered subset.
-    // Both are acceptable; what matters is no throw + array returned.
-    expect(Array.isArray(result)).toBe(true);
-    expect(result.length).toBeGreaterThan(0);
+    expect(await ask()).toBe(pool);
+
+    create.mockReset().mockImplementation(embed);
+    expect(await ask()).toHaveLength(5);
+    expect(create.mock.calls.map(([req]) => req.input.length)).toEqual([30]);
   });
 
-  it("handles malformed clusters without throwing", async () => {
-    const result = await prefilterPoolByBeats({
-      clusters: [
-        { primary: { item: {} } },
-        { primary: { item: { title: "real" } } },
-      ],
-      domains: ["test"],
-      topN: 1,
-    });
-    expect(Array.isArray(result)).toBe(true);
+  it("falls back to the full pool when the API fails", async () => {
+    create.mockRejectedValue(Object.assign(new Error("invalid key"), { status: 401 }));
+    const pool = Array.from({ length: 8 }, (_, i) => cluster(`uncached story ${i}`));
+    expect(await prefilterPoolByBeats({ clusters: pool, domains: ["uncached beat"], topN: 2 })).toBe(pool);
   });
 });

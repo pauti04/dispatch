@@ -1,0 +1,131 @@
+{
+  "headline": "Over 8,000 malicious agent skills hit skills.sh to deliver Windows infostealers",
+  "email_subject": "Dispatch: Malicious agent skills, Git 3.0 breaks, and Apple containers",
+  "editor_note": "A massive credential-stealing campaign via skills.sh shows the risk of letting an agent run markdown files nobody has checked. Skip the model benchmarks today and audit what your coding harness runs on autopilot.",
+  "editor_pick": "HN17",
+  "pull_quote": "You add one, and the agent reads its Markdown and runs whatever the Markdown says.",
+  "take": "Over 8,000 malicious skills on skills.sh deliver Windows infostealers.",
+  "featured_comment": null,
+  "letters": [],
+  "generated_at": "2026-12-22T03:18:44.392Z",
+  "role": "data_engineer",
+  "skill_level": "intermediate",
+  "domains": [
+    "Data Engineering",
+    "Backend Development",
+    "DevOps & Infra",
+    "Open Source"
+  ],
+  "depth": "standard",
+  "sections": [
+    {
+      "topic": "DevOps & Infra",
+      "stories": [
+        {
+          "ref": "HN17",
+          "title": "Over 8,000 malicious skills on skills.sh deliver Windows infostealers",
+          "tldr": "Security researchers discovered over 8,000 malicious AI agent skills populating the top of the skills.sh directory to distribute Windows infostealers.",
+          "why_it_matters": "If you use autonomous coding agents with local environment access, review your installed skills catalog immediately; infostealers target developer credentials.",
+          "community_take": "Commenters noted that trusting markdown instructions as code execution is an obvious security blind spot.",
+          "hype": "skeptical",
+          "predicted_click": true,
+          "source": "hackernews",
+          "url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+          "hn_url": "https://news.ycombinator.com/item?id=50992330",
+          "alt_sources": [],
+          "meta": {
+            "score": 283,
+            "comments": 87
+          },
+          "action": "",
+          "deep_dive": "When autonomous coding agents execute untrusted Markdown instructions upon install, your local environment becomes only as secure as the registry directory feeding it. Over 8,000 synthetic skills hosted on static domains like surge.sh recently hijacked the top of the skills.sh Hot and Trending leaderboards through artificial install metrics, pushing two-stage Windows infostealers directly into developer workflows. Because standard security audits missed these payloads and the campaign continues rotating through fresh GitHub repositories, anyone running agentic tooling needs to audit their installed catalog immediately."
+        },
+        {
+          "ref": "HN20",
+          "title": "Git 3.0 introduces breaking changes including SHA-256 and reftable defaults",
+          "tldr": "Git 2.98 speeds up pushes to large repositories and prepares users for breaking changes in the upcoming Git 3.0 release.",
+          "why_it_matters": "The transition to SHA-256 object IDs and reftable storage in Git 3.0 will break third-party tooling. Backend engineers maintaining internal deployment scripts should verify compatibility now.",
+          "community_take": "Users discussed migration paths for legacy repositories and the long-term removal of older SHA-1 defaults.",
+          "hype": "deep_dive",
+          "predicted_click": false,
+          "source": "hackernews",
+          "url": "https://blog.github.com/open-source/git/highlights-from-git-2-98/",
+          "hn_url": "https://news.ycombinator.com/item?id=50994523",
+          "alt_sources": [
+            {
+              "kind": "lo",
+              "label": "Lobsters thread",
+              "url": "https://lobste.rs/s/ywqqj1/highlights_from_git_2_98",
+              "score": 3,
+              "comments": 0
+            }
+          ],
+          "meta": {
+            "score": 137,
+            "comments": 45
+          },
+          "action": ""
+        },
+        {
+          "ref": "HN7",
+          "title": "Apple Container requires macOS 26 or later for lightweight Linux virtual machines",
+          "tldr": "Apple Container provides a Swift-written tool for running OCI-compatible Linux containers as lightweight virtual machines on macOS.",
+          "why_it_matters": "Useful for local development environments on Apple Silicon, though networking quirks mean it remains a secondary option to Docker Desktop for some teams.",
+          "community_take": "Developers noted that while basic OCI images work, networking and image management still have rough edges compared to Podman.",
+          "hype": "experimental",
+          "predicted_click": false,
+          "source": "hackernews",
+          "url": "https://github.com/apple/container",
+          "hn_url": "https://news.ycombinator.com/item?id=50999318",
+          "alt_sources": [],
+          "meta": {
+            "score": 137,
+            "comments": 22
+          },
+          "action": ""
+        }
+      ]
+    },
+    {
+      "topic": "Backend Development",
+      "stories": [
+        {
+          "ref": "HN12",
+          "title": "macOS Golden Gate 27.3.1 patches certificate validation vulnerability",
+          "tldr": "Apple released macOS Golden Gate 27.3.1 to address security vulnerabilities including a certificate validation issue and an information disclosure bug.",
+          "why_it_matters": "Security update for development workstations running macOS, addressing vulnerabilities reported by researchers.",
+          "community_take": "Engineers reviewed the CVE disclosure list for potential impacts on local build pipelines.",
+          "hype": "deep_dive",
+          "predicted_click": false,
+          "source": "hackernews",
+          "url": "https://support.apple.com/en-us/150285",
+          "hn_url": "https://news.ycombinator.com/item?id=50997263",
+          "alt_sources": [],
+          "meta": {
+            "score": 118,
+            "comments": 70
+          },
+          "action": ""
+        }
+      ]
+    }
+  ],
+  "counts": {
+    "hn": 30,
+    "gh": 16,
+    "lobsters": 20,
+    "arxiv": 15,
+    "show_hn": 15,
+    "whos_hiring": 30,
+    "clusters": 85
+  },
+  "variant_id": "control",
+  "edition_date": "2026-12-21",
+  "model": "gemini-3.5-flash-lite",
+  "score": {
+    "coherence": 4,
+    "career_relevance": 5,
+    "voice_fidelity": 4,
+    "notes": "Voice is appropriately cynical and direct, though the macOS Golden Gate story under Backend Development feels slightly tacked on just to fill a section."
+  }
+}

@@ -1,0 +1,122 @@
+{
+  "headline": "Malicious agent skills on skills.sh distribute Windows infostealers",
+  "email_subject": "Skills.sh infostealers, Claude 5.6, and Git 2.98",
+  "editor_note": "About 9,100 malicious agent skills have taken over the skills.sh leaderboards to deliver a Windows infostealer. Read Malicious agent skills on skills.sh distribute Windows infostealers before installing any new third-party coding agent packages.",
+  "editor_pick": "HN17",
+  "pull_quote": "",
+  "take": "In Malicious agent skills on skills.sh distribute Windows infostealers, the ease of publishing markdown execution scripts turns registry directories into ideal malware delivery channels.",
+  "featured_comment": {
+    "ref": "HN3",
+    "text": "Using the previous generation of models, I was able to solve a notable open problem in mathematics. I studied math as an undergrad but pivoted away for software and never went to graduate school.",
+    "author": "nilkn"
+  },
+  "letters": [],
+  "generated_at": "2026-12-22T03:20:59.535Z",
+  "role": "cs_student",
+  "skill_level": "beginner",
+  "domains": [
+    "AI Research",
+    "Backend Development",
+    "Developer Tools",
+    "Startup & Career Signal"
+  ],
+  "depth": "standard",
+  "sections": [
+    {
+      "topic": "AI Research",
+      "stories": [
+        {
+          "ref": "HN3",
+          "title": "Anthropic ships Opus 5.6 and Sonnet 5.6 with stronger vision and spatial capabilities",
+          "tldr": "Anthropic released Claude Opus 5.6 and Sonnet 5.6 with improved spatial reasoning, vision, and coding performance at the same price per token.",
+          "why_it_matters": "Engineers building complex layouts or agent workflows gain a more capable default model layer, though new conservative safety guardrails may restrict specific queries.",
+          "community_take": "Users note that biological and security guardrails have become noticeably stricter ahead of this release.",
+          "hype": "hyped",
+          "predicted_click": true,
+          "source": "hackernews",
+          "url": "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",
+          "hn_url": "https://news.ycombinator.com/item?id=50995718",
+          "alt_sources": [],
+          "meta": {
+            "score": 1031,
+            "comments": 1186
+          },
+          "action": ""
+        }
+      ]
+    },
+    {
+      "topic": "Backend Development",
+      "stories": [
+        {
+          "ref": "HN20",
+          "title": "Git 2.98 speeds up pushes and prepares the codebase for version 3.0",
+          "tldr": "Git 2.98 speeds up pushes into large repositories and fixes alternate object lookup performance while preparing the project for breaking version 3.0 defaults.",
+          "why_it_matters": "Maintainers of Git tooling and build environments must prepare for upcoming defaults like SHA-256 object IDs and Rust-based builds.",
+          "community_take": "Contributors are tracking the deprecation timeline closely to avoid breaking deployment scripts.",
+          "hype": "deep_dive",
+          "predicted_click": false,
+          "source": "hackernews",
+          "url": "https://blog.github.com/open-source/git/highlights-from-git-2-98/",
+          "hn_url": "https://news.ycombinator.com/item?id=50994523",
+          "alt_sources": [
+            {
+              "kind": "lo",
+              "label": "Lobsters thread",
+              "url": "https://lobste.rs/s/ywqqj1/highlights_from_git_2_98",
+              "score": 3,
+              "comments": 0
+            }
+          ],
+          "meta": {
+            "score": 137,
+            "comments": 45
+          },
+          "action": "If you manage Git servers or tooling, test your scripts against SHA-256 and reftables ahead of Git 3.0."
+        }
+      ]
+    },
+    {
+      "topic": "Developer Tools",
+      "stories": [
+        {
+          "ref": "HN17",
+          "title": "Malicious agent skills on skills.sh distribute Windows infostealers",
+          "tldr": "Security researchers discovered about 9,100 malicious agent skills designed to execute arbitrary code via markdown and deliver a Windows information stealer.",
+          "why_it_matters": "Developers running third-party agent skills on Windows risk credential and session theft from undetected payloads occupying top directory slots.",
+          "community_take": "Commenters point out that blind trust in agent configuration files makes supply chain attacks trivial.",
+          "hype": "skeptical",
+          "predicted_click": true,
+          "source": "hackernews",
+          "url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+          "hn_url": "https://news.ycombinator.com/item?id=50992330",
+          "alt_sources": [],
+          "meta": {
+            "score": 283,
+            "comments": 87
+          },
+          "action": "If you use skills.sh, audit your installed catalog sources and avoid unverified surge.sh packages immediately.",
+          "deep_dive": "Security researchers found about 9,100 malicious skills occupying the top slots of the skills.sh Hot and Trending leaderboards through artificial install counts. These packages use markdown instructions to execute installation scripts that drop a two-stage Windows information stealer capable of harvesting browser data, wallet extensions, and session tokens. While the payload specifically targets Windows systems and ignores macOS and ordinary Linux, developers utilizing third-party agent skills remain exposed to credential theft via unverified markdown execution."
+        }
+      ]
+    }
+  ],
+  "counts": {
+    "hn": 30,
+    "gh": 16,
+    "lobsters": 20,
+    "arxiv": 15,
+    "show_hn": 15,
+    "whos_hiring": 30,
+    "clusters": 85
+  },
+  "variant_id": "control",
+  "edition_date": "2026-12-21",
+  "model": "gemini-3.5-flash-lite",
+  "score": {
+    "coherence": 5,
+    "career_relevance": 4,
+    "voice_fidelity": 2,
+    "notes": "The editor's note is too repetitive and reads like a summary rather than a wry observation. Strip the exclamation mark out of the mindset and keep the tone dry."
+  }
+}

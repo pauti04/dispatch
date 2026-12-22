@@ -1,0 +1,118 @@
+{
+  "headline": "Git 3.0 will make SHA-256 and reftables default and require Rust",
+  "email_subject": "Git 2.98 arrives, and skills.sh hosts infostealers",
+  "editor_note": "Git 2.98 prepares the ecosystem for the breaking changes arriving in Git 3.0. Read the Git highlights to audit your build pipeline before the major version bump.",
+  "editor_pick": "HN20",
+  "pull_quote": "The major version number bump to 3.0 will include a number of significant changes.",
+  "take": "Git 3.0 forces a hard break with legacy SHA-1 defaults. Teams need to test against SHA-256 and reftables immediately before the transition hits.",
+  "featured_comment": null,
+  "letters": [],
+  "generated_at": "2026-12-22T03:21:43.240Z",
+  "role": "engineering_manager",
+  "skill_level": "advanced",
+  "domains": [
+    "ML Engineering",
+    "Backend Development",
+    "Developer Tools",
+    "Startup & Career Signal"
+  ],
+  "depth": "standard",
+  "sections": [
+    {
+      "topic": "Backend Development",
+      "stories": [
+        {
+          "ref": "HN20",
+          "title": "Git 3.0 will make SHA-256 and reftables default and require Rust",
+          "tldr": "Git 2.98 speeds up pushes to large repositories in preparation for Git 3.0 defaults.",
+          "why_it_matters": "Prepares teams for incoming breaking defaults in Git 3.0, including SHA-256 object IDs and reftables, and requires reviewing Rust toolchains for source builds.",
+          "community_take": "",
+          "hype": "skeptical",
+          "predicted_click": true,
+          "source": "hackernews",
+          "url": "https://blog.github.com/open-source/git/highlights-from-git-2-98/",
+          "hn_url": "https://news.ycombinator.com/item?id=50994523",
+          "alt_sources": [
+            {
+              "kind": "lo",
+              "label": "Lobsters thread",
+              "url": "https://lobste.rs/s/ywqqj1/highlights_from_git_2_98",
+              "score": 3,
+              "comments": 0
+            }
+          ],
+          "meta": {
+            "score": 137,
+            "comments": 45
+          },
+          "action": "If you maintain tooling that assumes SHA-1 or reads refs directly from disk, test against SHA-256 and reftable today.",
+          "deep_dive": "Git 2.98 brings performance wins like incremental connectivity checks that cut push CPU usage by up to 98% on large monorepos, but its primary function is signaling the approach of version 3.0. Teams must audit their build pipelines for a required Rust toolchain and check if internal tooling assumes SHA-1 object IDs or direct disk reads of refs. The upcoming defaults will replace SHA-1 and traditional ref storage with SHA-256 and reftables, making early testing against these formats a prudent preemptive step."
+        }
+      ]
+    },
+    {
+      "topic": "ML Engineering",
+      "stories": [
+        {
+          "ref": "HN3",
+          "title": "Anthropic launches Claude Opus 5.6 and Sonnet 5.6 with strict safeguards",
+          "tldr": "Anthropic introduces Claude Opus 5.6 and Sonnet 5.6, featuring improved spatial awareness and stricter safety guardrails that may trigger false positives.",
+          "why_it_matters": "Sets a new benchmark for code generation and vulnerability detection, though stricter life-science and security guardrails will increase false positives in automated workflows.",
+          "community_take": "The new models show impressive vision and spatial capabilities, but tightening guardrails continue to frustrate developers.",
+          "hype": "hyped",
+          "predicted_click": false,
+          "source": "hackernews",
+          "url": "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",
+          "hn_url": "https://news.ycombinator.com/item?id=50995718",
+          "alt_sources": [],
+          "meta": {
+            "score": 1031,
+            "comments": 1186
+          },
+          "action": ""
+        }
+      ]
+    },
+    {
+      "topic": "Developer Tools",
+      "stories": [
+        {
+          "ref": "HN17",
+          "title": "Over 8,000 malicious agent skills on skills.sh deliver Windows infostealer",
+          "tldr": "Security researchers found over 8,000 malicious agent skills on skills.sh designed to execute a Windows information stealer.",
+          "why_it_matters": "Direct threat if your team allows coding agents to automatically parse and execute third-party markdown skills without pinning or auditing sources.",
+          "community_take": "Treating arbitrary markdown instructions as executable agent code was always an obvious security disaster waiting to happen.",
+          "hype": "skeptical",
+          "predicted_click": false,
+          "source": "hackernews",
+          "url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+          "hn_url": "https://news.ycombinator.com/item?id=50992330",
+          "alt_sources": [],
+          "meta": {
+            "score": 283,
+            "comments": 87
+          },
+          "action": ""
+        }
+      ]
+    }
+  ],
+  "counts": {
+    "hn": 30,
+    "gh": 16,
+    "lobsters": 20,
+    "arxiv": 15,
+    "show_hn": 15,
+    "whos_hiring": 30,
+    "clusters": 85
+  },
+  "variant_id": "control",
+  "edition_date": "2026-12-21",
+  "model": "gemini-3.5-flash-lite",
+  "score": {
+    "coherence": 3,
+    "career_relevance": 4,
+    "voice_fidelity": 4,
+    "notes": "The ML and Security items feel bolted on rather than reflecting a unified daily theme."
+  }
+}

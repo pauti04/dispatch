@@ -22,16 +22,16 @@ export default function ErrorState({
       <Masthead subscript="A problem at the press" />
       <main id="main" tabIndex={-1} className="max-w-xl mx-auto px-6 py-16 text-center" role="alert">
         <p className="eyebrow mb-4">A problem at the press</p>
-        <h2 className="font-display text-3xl md:text-4xl text-paper leading-tight mb-4">
+        <h2 className="font-display text-3xl md:text-4xl text-ink leading-tight mb-4">
           {title}
         </h2>
-        <p className="font-serif-body text-paper-dim leading-relaxed mb-8">
+        <p className="font-serif-body text-ink-dim leading-relaxed mb-8">
           {subtitle}
         </p>
         {msg && (
           <details className="text-left mb-8 mx-auto max-w-md">
             <summary className="kicker cursor-pointer mb-2">Technical details</summary>
-            <p className="font-mono text-xs text-muted break-words bg-paper-fade p-3 rounded-sm">
+            <p className="font-mono text-xs text-muted break-words screened p-3 rounded-sm">
               {msg}
             </p>
           </details>
@@ -51,7 +51,7 @@ export default function ErrorState({
         <hr className="rule-double mt-12 mb-4" />
         <p className="kicker">
           If this keeps happening, the editor would appreciate{" "}
-          <Link to="/say-hi" className="text-gold hover:text-paper">a note</Link>.
+          <Link to="/say-hi" className="text-spot hover:text-ink">a note</Link>.
         </p>
       </main>
     </>

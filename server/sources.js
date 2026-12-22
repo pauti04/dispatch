@@ -1,7 +1,7 @@
 import { parse } from "node-html-parser";
 
 const HN_API = "https://hacker-news.firebaseio.com/v0";
-const UA = "dispatch-brief/1.0 (https://dispatch.local)";
+const UA = "dispatch-brief/1.0";
 
 export async function fetchHackerNewsTop(limit = 30) {
   const idsRes = await fetch(`${HN_API}/topstories.json`);
@@ -21,6 +21,7 @@ export async function fetchHackerNewsTop(limit = 30) {
           title: s.title || "",
           url: s.url || `https://news.ycombinator.com/item?id=${s.id}`,
           hn_url: `https://news.ycombinator.com/item?id=${s.id}`,
+          text: stripHtml(s.text), // Ask HN and text posts
           score: s.score || 0,
           comments: s.descendants || 0,
           by: s.by || "",
@@ -39,7 +40,7 @@ export async function fetchGitHubTrending(since = "daily") {
   const url = `https://github.com/trending?since=${since}`;
   const res = await fetch(url, {
     headers: {
-      "User-Agent": "dispatch-brief/1.0 (+https://github.com)",
+      "User-Agent": UA,
       Accept: "text/html",
     },
   });
@@ -126,11 +127,11 @@ export async function fetchHnComments(storyId, limit = 8) {
 function stripHtml(s) {
   return String(s || "")
     .replace(/<[^>]+>/g, " ")
-    .replace(/&#x27;/g, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
     .replace(/&quot;/g, '"')
-    .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -161,41 +162,6 @@ export async function fetchLobsters(limit = 20) {
   }
 }
 
-/* ─── Reddit ─────────────────────────────────────────────── */
-
-export async function fetchReddit(subs = ["programming", "MachineLearning"], limitPerSub = 12) {
-  const all = await Promise.all(subs.map((sub) => fetchSubreddit(sub, limitPerSub)));
-  return all.flat();
-}
-
-async function fetchSubreddit(sub, limit) {
-  try {
-    const r = await fetch(`https://www.reddit.com/r/${sub}/top.json?t=day&limit=${limit}`, {
-      headers: { "User-Agent": UA, Accept: "application/json" },
-    });
-    if (!r.ok) return [];
-    const json = await r.json();
-    const posts = json?.data?.children || [];
-    return posts
-      .map((p) => p.data)
-      .filter((p) => p && !p.stickied && !p.over_18)
-      .map((p) => ({
-        source: "reddit",
-        id: p.id,
-        subreddit: sub,
-        title: p.title || "",
-        url: p.url_overridden_by_dest || p.url || `https://reddit.com${p.permalink}`,
-        reddit_url: `https://reddit.com${p.permalink}`,
-        score: p.score || 0,
-        comments: p.num_comments || 0,
-        by: p.author || "",
-        time: p.created_utc ? new Date(p.created_utc * 1000).toISOString() : null,
-      }));
-  } catch {
-    return [];
-  }
-}
-
 /* ─── arXiv (AI/ML research papers) ──────────────────────── */
 
 /**
@@ -219,7 +185,7 @@ export async function fetchArxivNew(categories = ["cs.LG", "cs.AI", "cs.CL"], li
       authors: p.authors,
       categories: p.categories,
       published: p.published,
-      // give it a "score" proxy so it can be ranked next to HN/Reddit items if needed
+      // give it a "score" proxy so it can be ranked next to HN items if needed
       score: 0,
       comments: 0,
     }));
@@ -241,7 +207,7 @@ function parseArxivAtom(xml) {
     };
     const id = get("id");
     const title = decodeEntities(get("title")).replace(/\s+/g, " ").trim();
-    const summary = decodeEntities(get("summary")).replace(/\s+/g, " ").trim().slice(0, 500);
+    const summary = decodeEntities(get("summary")).replace(/\s+/g, " ").trim().slice(0, 3000);
     const published = get("published");
     const authors = [];
     const authorRegex = /<author>\s*<name>([^<]+)<\/name>/g;
@@ -308,6 +274,7 @@ export async function fetchShowHN(limit = 15) {
         title: (h.title || "").replace(/^Show HN:\s*/i, ""),
         url: h.url || `https://news.ycombinator.com/item?id=${h.objectID}`,
         hn_url: `https://news.ycombinator.com/item?id=${h.objectID}`,
+        text: stripHtml(h.story_text),
         score: h.points || 0,
         comments: h.num_comments || 0,
         by: h.author || "",
@@ -328,22 +295,27 @@ export async function fetchShowHN(limit = 15) {
  */
 export async function fetchWhosHiring(limit = 30) {
   try {
-    // Find the most recent Who's Hiring thread via Algolia HN Search
+    // Newest first. Relevance search returns the most upvoted thread, which is years old.
     const searchUrl =
-      "https://hn.algolia.com/api/v1/search?query=Ask%20HN%20Who%20is%20hiring&tags=story&restrictSearchableAttributes=title&hitsPerPage=5";
+      "https://hn.algolia.com/api/v1/search_by_date?tags=story,author_whoishiring&hitsPerPage=10";
     const sr = await fetch(searchUrl, { headers: { "User-Agent": UA } });
     if (!sr.ok) return [];
     const sjson = await sr.json();
-    const thread = (sjson.hits || []).find((h) => /^Ask HN: Who is hiring/i.test(h.title));
+    const cutoff = Date.now() - 45 * 24 * 60 * 60 * 1000;
+    const thread = (sjson.hits || []).find(
+      (h) => /^Ask HN: Who is hiring/i.test(h.title) && Date.parse(h.created_at) > cutoff
+    );
     if (!thread) return [];
 
     // Pull the thread's top-level comments via Algolia (faster than HN Firebase tree walk)
-    const cUrl = `https://hn.algolia.com/api/v1/search?tags=comment,story_${thread.objectID}&hitsPerPage=${limit}`;
+    const cUrl = `https://hn.algolia.com/api/v1/search?tags=comment,story_${thread.objectID}&hitsPerPage=100`;
     const cr = await fetch(cUrl, { headers: { "User-Agent": UA } });
     if (!cr.ok) return [];
     const cjson = await cr.json();
 
+    // Top-level comments are postings; anything deeper is a reply to one.
     const postings = (cjson.hits || [])
+      .filter((h) => String(h.parent_id) === String(thread.objectID))
       .map((h) => {
         const text = stripHtml(h.comment_text || "").slice(0, 600);
         // Try to extract "Company | Role | Location" from the typical posting format
@@ -359,41 +331,10 @@ export async function fetchWhosHiring(limit = 30) {
           time: h.created_at || null,
         };
       })
-      .filter((p) => p.title.length > 10);
+      .filter((p) => p.title.length > 10)
+      .slice(0, limit);
 
     return postings;
-  } catch {
-    return [];
-  }
-}
-
-/* ─── Hiring signal: Layoffs.fyi ─────────────────────────── */
-
-/**
- * Layoffs.fyi exposes their dataset on a Google Sheet. We hit a small JSON cache of recent
- * layoffs they expose at layoffs.fyi/data. If their endpoint is down or the shape changes,
- * the fetcher silently returns []; brief generation degrades gracefully.
- */
-export async function fetchLayoffsFyi(limit = 15) {
-  try {
-    const r = await fetch("https://layoffs.fyi/api/data", {
-      headers: { "User-Agent": UA, Accept: "application/json" },
-    });
-    if (!r.ok) return [];
-    const j = await r.json();
-    const items = Array.isArray(j) ? j : Array.isArray(j?.data) ? j.data : [];
-    return items.slice(0, limit).map((it, idx) => ({
-      source: "layoffs_fyi",
-      id: `layoff-${idx}`,
-      company: it.company || it.Company || "",
-      title: `${it.company || it.Company || "Company"} — ${it.laid_off || it.LaidOff || "?"} layoffs`,
-      industry: it.industry || it.Industry || "",
-      location: it.location || it.Location || "",
-      date: it.date || it.Date || null,
-      url: it.source || it.Source || "https://layoffs.fyi/",
-      score: 0,
-      comments: 0,
-    }));
   } catch {
     return [];
   }

@@ -1,0 +1,131 @@
+{
+  "headline": "Thousands of malicious agent skills on skills.sh deliver a Windows infostealer",
+  "email_subject": "Claude 5.6 arrives, malicious agent skills, and Git 2.98",
+  "editor_note": "Agent skill registries are becoming distribution points for infostealers faster than anyone wants to admit. Read the JFrog report on the skills.sh campaign before adding community plugins to your local harness.",
+  "editor_pick": "HN17",
+  "pull_quote": "You add one, and the agent reads its Markdown and runs whatever the Markdown says.",
+  "take": "LeaderboardCoup shows that malicious actors can easily manipulate skills.sh directories to drop infostealers.",
+  "featured_comment": null,
+  "letters": [],
+  "generated_at": "2026-12-22T03:20:40.529Z",
+  "role": "ml_learner",
+  "skill_level": "beginner",
+  "domains": [
+    "AI Research",
+    "ML Engineering",
+    "LLM Applications",
+    "Developer Tools"
+  ],
+  "depth": "standard",
+  "sections": [
+    {
+      "topic": "AI Research",
+      "stories": [
+        {
+          "ref": "HN3",
+          "title": "Claude Sonnet 5.6 becomes default on free plan with 2x holiday limits",
+          "tldr": "Anthropic launched Claude Opus 5.6 and Sonnet 5.6 with improved coding, spatial awareness, and stricter safeguards, making Sonnet 5.6 the new default on the Free plan.",
+          "why_it_matters": "",
+          "community_take": "Users note that increased safeguarding has made even Sonnet refuse queries that previous versions answered.",
+          "hype": "hyped",
+          "predicted_click": true,
+          "source": "hackernews",
+          "url": "https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6",
+          "hn_url": "https://news.ycombinator.com/item?id=50995718",
+          "alt_sources": [],
+          "meta": {
+            "score": 1031,
+            "comments": 1186
+          },
+          "action": ""
+        },
+        {
+          "ref": "HN1",
+          "title": "Kimi K3.2 Flash launches with 1M context at $0.30 per million input tokens",
+          "tldr": "Kimi K3.2 Flash introduces a faster, smaller model with a 1M context window, priced at $0.30 per million input tokens and $1.20 per million output tokens.",
+          "why_it_matters": "Teams running high-volume workloads and real-time assistants benefit from lower inference costs.",
+          "community_take": "",
+          "hype": "experimental",
+          "predicted_click": false,
+          "source": "hackernews",
+          "url": "https://www.kimi.ai/blog/kimi-k3-2-flash",
+          "hn_url": "https://news.ycombinator.com/item?id=51000756",
+          "alt_sources": [],
+          "meta": {
+            "score": 157,
+            "comments": 41
+          },
+          "action": "If you use Kimi, update the Kimi Work desktop app or select Kimi K3.2 Flash in Kimi Code using the /model command."
+        }
+      ]
+    },
+    {
+      "topic": "Developer Tools",
+      "stories": [
+        {
+          "ref": "HN17",
+          "title": "Over 8,000 malicious skills on skills.sh deliver a Windows infostealer",
+          "tldr": "Security researchers discovered over 8,000 malicious skills occupying top positions on the skills.sh leaderboard to deliver a Windows information stealer.",
+          "why_it_matters": "Your coding agent's skill directory is now an active attack surface requiring the same scrutiny as npm dependencies.",
+          "community_take": "Developers point out that treating agent instructions as trusted code makes supply chain attacks trivial.",
+          "hype": "skeptical",
+          "predicted_click": false,
+          "source": "hackernews",
+          "url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+          "hn_url": "https://news.ycombinator.com/item?id=50992330",
+          "alt_sources": [],
+          "meta": {
+            "score": 283,
+            "comments": 87
+          },
+          "action": "",
+          "deep_dive": "Security researchers uncovered over 8,000 malicious skills dominating the skills.sh Hot and Trending leaderboards to distribute a two-stage Windows infostealer. These listings use fake surge.sh subdomains and GitHub -kit repositories to manipulate anonymous telemetry and force their way to the top of the directory. Because these packages instruct coding agents to execute arbitrary setup scripts upon installation, your agent's skill directory now demands the exact same vigilance as traditional npm dependencies."
+        },
+        {
+          "ref": "HN20",
+          "title": "Git 2.98 released as project prepares for Git 3.0 breaking changes",
+          "tldr": "Git 2.98 speeds up pushes to large repositories and improves performance for shared object storage while signaling upcoming Git 3.0 defaults.",
+          "why_it_matters": "Upgrades prepare the ecosystem for Git 3.0 defaults like SHA-256 and reftables, affecting third-party tooling integrations.",
+          "community_take": "",
+          "hype": "deep_dive",
+          "predicted_click": false,
+          "source": "hackernews",
+          "url": "https://blog.github.com/open-source/git/highlights-from-git-2-98/",
+          "hn_url": "https://news.ycombinator.com/item?id=50994523",
+          "alt_sources": [
+            {
+              "kind": "lo",
+              "label": "Lobsters thread",
+              "url": "https://lobste.rs/s/ywqqj1/highlights_from_git_2_98",
+              "score": 3,
+              "comments": 0
+            }
+          ],
+          "meta": {
+            "score": 137,
+            "comments": 45
+          },
+          "action": "If you maintain tooling that assumes SHA-1 or reads refs directly from disk, test against SHA-256 and reftable today."
+        }
+      ]
+    }
+  ],
+  "counts": {
+    "hn": 30,
+    "gh": 16,
+    "lobsters": 20,
+    "arxiv": 15,
+    "show_hn": 15,
+    "whos_hiring": 30,
+    "clusters": 85
+  },
+  "variant_id": "control",
+  "edition_date": "2026-12-21",
+  "model": "gemini-3.5-flash-lite",
+  "score": {
+    "coherence": 5,
+    "career_relevance": 5,
+    "voice_fidelity": 4,
+    "notes": "Voice is appropriately dry and grounded, though the pull quote leans slightly toward breathless tech journalism."
+  }
+}

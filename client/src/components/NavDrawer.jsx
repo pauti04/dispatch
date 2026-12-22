@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { api } from "../lib/api.js";
+import { api, IS_STATIC_ONLY } from "../lib/api.js";
 
 // Wave M.4 — slimmed to the wedge. The wedge is the daily email; everything
 // else is supporting and stays alive at its route but isn't promoted in nav.
@@ -8,13 +8,17 @@ import { api } from "../lib/api.js";
 // Reports — all reachable via URL or keyboard shortcut, none in main nav.)
 const LINKS_ANON = [
   { to: "/", label: "Home" },
-  { to: "/demo", label: "See today's brief" },
+  { to: "/today", label: "Latest edition" },
+  { to: "/stack", label: "Check your stack" },
+  { to: "/demo", label: "How to read it" },
+  ...(IS_STATIC_ONLY ? [{ to: "/archive", label: "Archive" }] : []),
   { to: "/manifesto", label: "Manifesto" },
   { to: "/about", label: "About" },
   { to: "/say-hi", label: "Say hi" },
 ];
 const LINKS_AUTHED = [
-  { to: "/today", label: "Today's edition" },
+  { to: "/today", label: "Latest edition" },
+  { to: "/stack", label: "Check your stack" },
   { to: "/account", label: "Account" },
   { to: "/saved", label: "Saved stories" },
   { to: "/archive", label: "Archive" },
@@ -83,7 +87,7 @@ export default function NavDrawer() {
             <div className="nav-head">
               <div>
                 <p className="kicker mb-0.5">Dispatch</p>
-                <p className="font-serif-body text-paper-dim text-sm italic">
+                <p className="font-serif-body text-ink-dim text-sm italic">
                   {authed ? "Signed in" : "Browse Dispatch"}
                 </p>
               </div>

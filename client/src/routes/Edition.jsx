@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import Masthead from "../components/Masthead.jsx";
 import PageMeta from "../components/PageMeta.jsx";
 import BriefView from "../components/BriefView.jsx";
+import ErrorState from "../components/ErrorState.jsx";
+import ReadAloud from "../components/ReadAloud.jsx";
+import RoleSwitcher from "../components/RoleSwitcher.jsx";
 import Shimmer from "../components/Shimmer.jsx";
 import DemoModeNotice from "../components/DemoModeNotice.jsx";
-import { api, IS_STATIC_ONLY } from "../lib/api.js";
+import { api, API_BASE, IS_STATIC_ONLY } from "../lib/api.js";
+import { formatDay } from "../lib/dates.js";
+import { loadPublicEdition } from "../lib/editions.js";
 import { useBookmarks } from "../hooks/useBookmarks.js";
 
 function LetterForm({ slug }) {
@@ -32,8 +37,8 @@ function LetterForm({ slug }) {
   return (
     <section className="letter-form no-print">
       <p className="eyebrow text-center mb-2">Letters to the Editor</p>
-      <p className="font-serif-body text-paper-dim text-sm italic text-center mb-5 max-w-lg mx-auto">
-        Have a take on today's edition? Send a short letter. The best go into tomorrow's brief.
+      <p className="font-serif-body text-ink-dim text-sm italic text-center mb-5 max-w-lg mx-auto">
+        Have a take on this edition? Send a short letter. The best go into tomorrow's brief.
       </p>
       <form onSubmit={submit} className="max-w-2xl mx-auto">
         <textarea
@@ -51,7 +56,7 @@ function LetterForm({ slug }) {
           <div className="flex items-center gap-3">
             {status === "sent" && <span className="kicker">✓ Letter sent</span>}
             {status && status !== "sending" && status !== "sent" && (
-              <span className="kicker text-red-400">{status}</span>
+              <span className="kicker text-spot">{status}</span>
             )}
             <button
               className="btn-primary"
@@ -66,173 +71,191 @@ function LetterForm({ slug }) {
   );
 }
 
-export default function Edition() {
-  if (IS_STATIC_ONLY) {
-    return <DemoModeNotice feature="This edition view" subscript="Edition · demo mode" />;
+/** Native share sheet where there is one, clipboard otherwise. Returns what to tell the reader. */
+async function shareLink(url, title) {
+  if (navigator.share) {
+    try {
+      await navigator.share({ title, url });
+      return "";
+    } catch (err) {
+      if (err.name === "AbortError") return "";
+    }
   }
+  try {
+    await navigator.clipboard.writeText(url);
+    return "Link copied";
+  } catch {
+    return "Couldn't copy the link";
+  }
+}
+
+function useFlash() {
+  const [flash, setFlash] = useState("");
+  useEffect(() => {
+    if (!flash) return;
+    const t = setTimeout(() => setFlash(""), 4000);
+    return () => clearTimeout(t);
+  }, [flash]);
+  return [flash, setFlash];
+}
+
+/** Public editions live at /edition/YYYY-MM-DD; readers' own editions at /edition/<random slug>. */
+export default function Edition() {
   const { slug } = useParams();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(slug)) return <PublicEdition key={slug} date={slug} />;
+  if (IS_STATIC_ONLY) {
+    return <DemoModeNotice feature="A personal edition" subscript="Edition · demo mode" />;
+  }
+  return <PersonalEdition key={slug} slug={slug} />;
+}
+
+function PublicEdition({ date }) {
   const [params] = useSearchParams();
-  const viewToken = params.get("t");
-  const teamToken = params.get("team");
-  const [edition, setEdition] = useState(null);
+  const role = params.get("role") || undefined;
+  const [brief, setBrief] = useState(null);
   const [error, setError] = useState(null);
-  const [shareFlash, setShareFlash] = useState("");
-  const [audioOpen, setAudioOpen] = useState(false);
-  const bookmarks = useBookmarks();
+  const [flash, setFlash] = useFlash();
 
   useEffect(() => {
-    // Build query string supporting either view token (t) or team-share token (team)
-    const qs = viewToken
-      ? `?t=${encodeURIComponent(viewToken)}`
-      : teamToken
-      ? `?team=${encodeURIComponent(teamToken)}`
-      : "";
-    fetch(`/api/editions/${encodeURIComponent(slug)}${qs}`, { credentials: "include" })
-      .then(async (r) => {
-        const data = await r.json();
-        if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
-        setEdition(data.edition);
-      })
-      .catch((e) => setError(String(e.message || e)));
-  }, [slug, viewToken, teamToken]);
+    loadPublicEdition({ date, role }).then(setBrief).catch(setError);
+  }, [date, role]);
 
   if (error) {
     return (
-      <>
-        <Masthead subscript="Edition unavailable" />
-        <main id="main" tabIndex={-1} className="max-w-xl mx-auto px-6 py-16 text-center">
-          <p className="font-mono text-sm text-muted break-words">{error}</p>
-        </main>
-      </>
+      <ErrorState
+        error={error}
+        title="No edition for that day."
+        subtitle="Dispatch publishes on weekdays. The archive lists every edition there is."
+      />
     );
   }
-  if (!edition) return <Shimmer subscript="Loading edition…" />;
+  if (!brief) return <Shimmer subscript="Loading edition…" />;
 
-  const dateLabel = new Date(edition.edition_date).toLocaleDateString(undefined, {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  });
+  const url = window.location.href;
+  const post = encodeURIComponent(`${brief.headline}\n\n${url}`);
 
   return (
     <>
-      <PageMeta
-        title={edition.data?.headline || `Edition · ${dateLabel}`}
-        description={
-          edition.data?.editor_note ||
-          `Today's Dispatch · Tech edition. ${edition.data?.sections?.length || 0} beats, hand-picked from HN, GitHub, Lobsters, Reddit, arXiv, Show HN.`
-        }
-      />
-      <Masthead subscript={`Edition for ${dateLabel}`} />
-
+      <PageMeta title={brief.headline} description={brief.editor_note} />
+      <Masthead date={date} subscript={`Public edition for ${formatDay(date)}`} />
       <nav aria-label="Edition actions" className="cta-strip no-print">
         <div className="max-w-6xl mx-auto px-6 py-3 flex items-center justify-between gap-4 flex-wrap">
-          <p className="font-serif-body italic text-paper-dim text-sm">
-            Saved this edition. Share it?
-          </p>
-          <div className="flex gap-2 flex-wrap">
-            {shareFlash && <span className="kicker">{shareFlash}</span>}
+          <Link to="/archive" className="kicker">
+            ← All editions
+          </Link>
+          <div className="flex gap-2 flex-wrap items-center">
+            {flash && <span className="kicker" role="status">{flash}</span>}
+            <ReadAloud brief={brief} />
             <button
-              className="btn-ghost"
-              onClick={() => setAudioOpen((o) => !o)}
+              className="btn-primary"
+              onClick={async () => setFlash(await shareLink(url, brief.headline))}
             >
-              {audioOpen ? "Hide audio" : "Listen"}
-            </button>
-            <button
-              className="btn-ghost"
-              onClick={async () => {
-                try {
-                  const { token } = await api.teamShare(slug);
-                  const url = `${window.location.origin}/edition/${slug}?team=${encodeURIComponent(token)}`;
-                  await navigator.clipboard.writeText(url);
-                  setShareFlash("Team link copied · valid 7 days");
-                  setTimeout(() => setShareFlash(""), 4000);
-                } catch (err) {
-                  setShareFlash("Couldn't create team link");
-                }
-              }}
-            >
-              Share with my team
-            </button>
-            <button
-              className="btn-ghost"
-              onClick={async () => {
-                const email = prompt("Forward today's edition to which email?");
-                if (!email || !email.includes("@")) return;
-                try {
-                  await api.forwardEdition(slug, email);
-                  setShareFlash(`Forwarded to ${email}`);
-                  setTimeout(() => setShareFlash(""), 4000);
-                } catch (err) {
-                  setShareFlash(`Forward failed: ${err.message || err}`);
-                  setTimeout(() => setShareFlash(""), 5000);
-                }
-              }}
-            >
-              Forward
-            </button>
-            <button
-              className="btn-ghost"
-              onClick={async () => {
-                const shareUrl = `${window.location.origin}/share/${slug}`;
-                if (navigator.share) {
-                  try {
-                    await navigator.share({
-                      title: edition.data?.headline || "Dispatch · Tech",
-                      url: shareUrl,
-                    });
-                    return;
-                  } catch {}
-                }
-                try {
-                  await navigator.clipboard.writeText(shareUrl);
-                  setShareFlash("Copied to clipboard");
-                  setTimeout(() => setShareFlash(""), 2200);
-                } catch {
-                  setShareFlash("Couldn't copy — long-press the link");
-                }
-              }}
-            >
-              Share edition
+              Share
             </button>
             <a
-              className="btn-primary"
-              href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(
-                (edition.data?.headline || "Today's Dispatch · Tech") + " — via @dispatch"
-              )}&url=${encodeURIComponent(`${window.location.origin}/share/${slug}`)}`}
+              className="btn-ghost"
+              href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(brief.headline)}&url=${encodeURIComponent(url)}`}
               target="_blank"
               rel="noreferrer"
             >
-              Tweet it
+              Post to X
             </a>
-            {/* Wave N+ — Bluesky intent. https://bsky.app/intent/compose?text= */}
             <a
               className="btn-ghost"
-              href={`https://bsky.app/intent/compose?text=${encodeURIComponent(
-                (edition.data?.headline || "Today's Dispatch · Tech") +
-                  "\n\n" +
-                  `${window.location.origin}/share/${slug}`
-              )}`}
+              href={`https://bsky.app/intent/compose?text=${post}`}
               target="_blank"
               rel="noreferrer"
             >
               Post to Bluesky
             </a>
-            {/* Wave N+ — Mastodon intent. Uses share-on-mastodon.glitch.me as a fallback
-                domain-picker; advanced users can long-press to choose a different instance. */}
-            <a
-              className="btn-ghost"
-              href={`https://toot.kytta.dev/?text=${encodeURIComponent(
-                (edition.data?.headline || "Today's Dispatch · Tech") +
-                  "\n\n" +
-                  `${window.location.origin}/share/${slug}`
-              )}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Toot it
-            </a>
           </div>
+        </div>
+      </nav>
+      <BriefView
+        brief={brief}
+        prefs={{ depth: brief.depth }}
+        header={
+          brief.roles.length > 1 && (
+            <RoleSwitcher roles={brief.roles} current={brief.role} path={`/edition/${date}`} />
+          )
+        }
+      />
+    </>
+  );
+}
+
+function PersonalEdition({ slug }) {
+  const [params] = useSearchParams();
+  const viewToken = params.get("t");
+  const teamToken = params.get("team");
+  const [edition, setEdition] = useState(null);
+  const [error, setError] = useState(null);
+  const [flash, setFlash] = useFlash();
+  const [audioOpen, setAudioOpen] = useState(false);
+  const [audioFailed, setAudioFailed] = useState(false);
+  const bookmarks = useBookmarks();
+
+  useEffect(() => {
+    api
+      .edition(slug, viewToken ? { t: viewToken } : teamToken ? { team: teamToken } : {})
+      .then((d) => setEdition(d.edition))
+      .catch(setError);
+  }, [slug, viewToken, teamToken]);
+
+  if (error) return <ErrorState error={error} title="This edition isn't available." />;
+  if (!edition) return <Shimmer subscript="Loading edition…" />;
+
+  const day = formatDay(edition.edition_date);
+  const headline = edition.data.headline || "Dispatch";
+
+  // A personal edition is private, so sharing it mints a link that works for seven days.
+  const share = async () => {
+    try {
+      const { token } = await api.teamShare(slug);
+      const origin = API_BASE || window.location.origin;
+      const url = `${origin}/share/${slug}?team=${encodeURIComponent(token)}`;
+      const said = await shareLink(url, headline);
+      setFlash(said === "Link copied" ? "Link copied · works for 7 days" : said);
+    } catch {
+      setFlash("Couldn't create a share link");
+    }
+  };
+
+  const forward = async () => {
+    const email = prompt("Forward this edition to which email?");
+    if (!email || !email.includes("@")) return;
+    try {
+      await api.forwardEdition(slug, email);
+      setFlash(`Forwarded to ${email}`);
+    } catch (err) {
+      setFlash(`Forward failed: ${err.message || err}`);
+    }
+  };
+
+  return (
+    <>
+      <PageMeta
+        title={headline}
+        description={edition.data.editor_note || `The Dispatch edition for ${day}.`}
+      />
+      <Masthead date={edition.edition_date} subscript={`Edition for ${day}`} />
+
+      <nav aria-label="Edition actions" className="cta-strip no-print">
+        <div className="max-w-6xl mx-auto px-6 py-3 flex items-center justify-end gap-2 flex-wrap">
+          {flash && <span className="kicker" role="status">{flash}</span>}
+          <button className="btn-ghost" onClick={() => setAudioOpen((o) => !o)}>
+            {audioOpen ? "Hide audio" : "Listen"}
+          </button>
+          {bookmarks.authed && (
+            <>
+              <button className="btn-ghost" onClick={forward}>
+                Forward
+              </button>
+              <button className="btn-primary" onClick={share}>
+                Share edition
+              </button>
+            </>
+          )}
         </div>
       </nav>
 
@@ -243,12 +266,18 @@ export default function Edition() {
             <audio
               controls
               preload="metadata"
-              src={`/api/editions/${slug}/audio.mp3${viewToken ? `?t=${encodeURIComponent(viewToken)}` : ""}`}
+              src={`${API_BASE}/api/editions/${slug}/audio.mp3${viewToken ? `?t=${encodeURIComponent(viewToken)}` : ""}`}
               style={{ width: "100%" }}
+              hidden={audioFailed}
+              onError={() => setAudioFailed(true)}
             />
-            <p className="font-serif-body text-muted text-sm italic mt-2">
-              First play takes a few seconds to synthesize.
-            </p>
+            {audioFailed ? (
+              <ReadAloud brief={edition.data} />
+            ) : (
+              <p className="font-serif-body text-muted text-sm italic mt-2">
+                First play takes a few seconds to synthesize.
+              </p>
+            )}
           </div>
         </div>
       )}

@@ -3,16 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import Masthead from "../components/Masthead.jsx";
 import DemoModeNotice from "../components/DemoModeNotice.jsx";
 import { api, IS_STATIC_ONLY } from "../lib/api.js";
+import { sourceLabel } from "../lib/sources.js";
 import { useAuth } from "../hooks/useAuth.js";
-
-const SOURCE_LABELS = {
-  hackernews: "HackerNews",
-  github_trending: "GitHub",
-  lobsters: "Lobsters",
-  reddit: "Reddit",
-  arxiv: "arXiv",
-  show_hn: "Show HN",
-};
 
 export default function Saved() {
   if (IS_STATIC_ONLY) {
@@ -74,15 +66,15 @@ export default function Saved() {
       <main id="main" tabIndex={-1} className="max-w-3xl mx-auto px-6 py-12">
         <div className="text-center mb-12">
           <p className="eyebrow mb-3">Your clippings</p>
-          <h2 className="font-display text-4xl md:text-5xl text-paper leading-tight mb-3">
+          <h2 className="font-display text-4xl md:text-5xl text-ink leading-tight mb-3">
             Stories you've saved.
           </h2>
-          <p className="font-serif-body text-paper-dim text-lg leading-relaxed max-w-xl mx-auto">
+          <p className="font-serif-body text-ink-dim text-lg leading-relaxed max-w-xl mx-auto">
             Press the star on any story to clip it here. The list is private.
           </p>
         </div>
 
-        <hr className="rule-gold mb-8" />
+        <hr className="rule-heavy mb-8" />
 
         <HandleBanner auth={auth} />
 
@@ -100,7 +92,7 @@ export default function Saved() {
 
         {bookmarks && bookmarks.length === 0 && (
           <div className="card p-10 text-center">
-            <p className="font-serif-body text-paper-dim italic">
+            <p className="font-serif-body text-ink-dim italic">
               No clippings yet. Open any edition and tap the star next to a story.
             </p>
             <Link to="/archive" className="btn-ghost mt-6 inline-block">
@@ -115,7 +107,7 @@ export default function Saved() {
               <li key={b.id} className="saved-card">
                 <div className="flex items-start justify-between gap-3 mb-2">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="src-tag">{SOURCE_LABELS[b.source] || "Source"}</span>
+                    <span className="src-tag">{sourceLabel(b.source)}</span>
                     <span className="story-meta">Saved {timeAgo(b.saved_at)}</span>
                     <button
                       onClick={() => togglePublic(b)}
@@ -133,7 +125,7 @@ export default function Saved() {
                   href={b.story_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="font-display text-xl md:text-2xl text-paper hover:text-gold leading-snug block"
+                  className="font-display text-xl md:text-2xl text-ink hover:text-spot leading-snug block"
                 >
                   {b.title}
                 </a>
@@ -202,16 +194,16 @@ function HandleBanner({ auth }) {
     <section className="handle-banner mb-8">
       <p className="eyebrow mb-2">Public profile</p>
       {currentHandle ? (
-        <div className="font-serif-body text-paper-dim text-sm mb-3">
+        <div className="font-serif-body text-ink-dim text-sm mb-3">
           Your public profile lives at{" "}
-          <a href={`/p/${currentHandle}`} target="_blank" rel="noreferrer" className="text-gold">
+          <a href={`/p/${currentHandle}`} target="_blank" rel="noreferrer" className="text-spot">
             /p/{currentHandle}
           </a>
-          . Bookmarks tagged <strong className="text-paper">Public</strong> below show up there.
+          . Bookmarks tagged <strong className="text-ink">Public</strong> below show up there.
         </div>
       ) : (
-        <p className="font-serif-body text-paper-dim text-sm mb-3">
-          Pick a handle to enable a public profile at <code className="font-mono text-paper">/p/&lt;handle&gt;</code>.
+        <p className="font-serif-body text-ink-dim text-sm mb-3">
+          Pick a handle to enable a public profile at <code className="font-mono text-ink">/p/&lt;handle&gt;</code>.
           Bookmarks default to private — you opt each one in.
         </p>
       )}
@@ -234,7 +226,7 @@ function HandleBanner({ auth }) {
           </button>
         )}
       </form>
-      {flash && <p className="kicker mt-3 text-gold">{flash}</p>}
+      {flash && <p className="kicker mt-3 text-spot">{flash}</p>}
       {error && <p className="kicker mt-3" style={{ color: "#d49a9a" }}>{error}</p>}
     </section>
   );

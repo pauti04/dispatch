@@ -4,16 +4,16 @@ const LS_KEY = "dispatch.tour.done.v1";
 
 const STEPS = [
   {
-    title: "Today's lede",
+    title: "The lede",
     body: "One sentence summarizing what today means for your field. The hook before you commit to reading.",
   },
   {
     title: "The Editor's Pick",
-    body: "One starred story per edition — the single most worth-your-time piece. Bordered in gold so you can't miss it.",
+    body: "One story leads each edition — the single most worth-your-time piece. It leads the page, so you can't miss it.",
   },
   {
     title: "The Pull Quote",
-    body: "A sharp, quotable sentence the editor wants you to remember. Pure editorial drama.",
+    body: "A sharp, quotable sentence the editor wants you to remember.",
   },
   {
     title: "Hype tags & community take",
@@ -61,8 +61,8 @@ export default function OnboardingTour({ onDone }) {
             ×
           </button>
         </div>
-        <h3 className="font-display text-2xl text-paper mb-2">{s.title}</h3>
-        <p className="font-serif-body text-paper-dim leading-relaxed mb-5">{s.body}</p>
+        <h3 className="font-display text-2xl text-ink mb-2">{s.title}</h3>
+        <p className="font-serif-body text-ink-dim leading-relaxed mb-5">{s.body}</p>
 
         <div className="flex items-center justify-between gap-3">
           <div className="tour-dots">

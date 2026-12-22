@@ -4,6 +4,9 @@ import * as Sentry from "@sentry/react";
 import App from "./App.jsx";
 import "./index.css";
 import { initAnalytics, captureUTMs } from "./lib/analytics.js";
+import { takeSharedStack } from "./lib/shared-stack.js";
+
+takeSharedStack();
 
 // Wave N Day 1 — Sentry (client) + PostHog (client) + UTM capture.
 // All three are no-ops without the corresponding env vars, so dev stays clean.
@@ -17,6 +20,8 @@ if (SENTRY_DSN) {
     tracesSampleRate: 0.1,
     // Drop common noise we don't care about
     ignoreErrors: ["AbortError", "ResizeObserver loop limit exceeded"],
+    // The stack check looks packages up on other sites. Keep those lookups out of crash reports.
+    beforeBreadcrumb: (crumb) => (crumb.category === "fetch" && /^https?:/.test(crumb.data?.url) ? null : crumb),
   });
 }
 

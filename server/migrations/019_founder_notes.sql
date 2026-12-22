@@ -15,4 +15,4 @@ create table if not exists founder_notes (
 );
 
 create index if not exists founder_notes_active_idx
-  on founder_notes (created_at desc) where expires_at is null or expires_at > now();
+  on founder_notes (audience, created_at desc);

@@ -5,11 +5,13 @@ import {
   listEditionsForUser,
   createTeamShareToken,
   getTeamShareToken,
+  getPrefs,
   getUserById,
   getOrCreateInviteForUser,
 } from "../db.js";
 import { readSessionCookie, verifyEditionViewToken, requireAuth } from "../auth.js";
 import { sendForwardedEdition } from "../email.js";
+import { writeEditionNow } from "../cron.js";
 
 const router = Router();
 
@@ -35,6 +37,19 @@ router.get("/", requireAuth, async (req, res) => {
   } catch (err) {
     console.error("editions list error:", err.message);
     res.status(500).json({ error: "could not load editions" });
+  }
+});
+
+// Write today's edition now rather than waiting for the morning run.
+router.post("/today", requireAuth, async (req, res) => {
+  try {
+    const [user, prefs] = await Promise.all([getUserById(req.userId), getPrefs(req.userId)]);
+    if (!user) return res.status(404).json({ error: "user not found" });
+    if (!prefs?.topics?.length) return res.status(400).json({ error: "pick at least one beat first" });
+    res.json({ slug: await writeEditionNow({ ...prefs, ...user }) });
+  } catch (err) {
+    console.error("write-now error:", err.message);
+    res.status(500).json({ error: "the editor couldn't finish today's edition; try again in a minute" });
   }
 });
 

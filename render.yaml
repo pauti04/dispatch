@@ -13,7 +13,7 @@ services:
     runtime: node
     rootDir: server
     plan: free
-    buildCommand: npm install && npm run migrate
+    buildCommand: npm ci && npm run migrate
     startCommand: node server.js
     healthCheckPath: /api/health
     envVars:
@@ -34,7 +34,7 @@ services:
       - key: BRIEF_PREFILTER_TOPN
         value: 30
       - key: FROM_EMAIL
-        value: Dispatch <onboarding@resend.dev>
+        value: Dispatch <onboarding@resend.dev> # delivers only to you until you verify a domain in Resend
       # Secrets — set these manually in the Render dashboard
       - key: DATABASE_URL
         sync: false
@@ -55,7 +55,7 @@ services:
     name: dispatch-cron-hourly
     runtime: node
     rootDir: server
-    plan: free
+    plan: 0.5c-512mb # cron jobs have no free plan; Render bills at least $1 a month for each
     schedule: "0 * * * *"
     buildCommand: npm install
     startCommand: 'curl -fsS -X POST -H "x-cron-secret: $CRON_SECRET" "$RENDER_DISPATCH_URL/api/cron/dispatch"'
@@ -69,7 +69,7 @@ services:
     name: dispatch-cron-weekly
     runtime: node
     rootDir: server
-    plan: free
+    plan: 0.5c-512mb # cron jobs have no free plan; Render bills at least $1 a month for each
     schedule: "0 9 * * 0"
     buildCommand: npm install
     startCommand: 'curl -fsS -X POST -H "x-cron-secret: $CRON_SECRET" "$RENDER_DISPATCH_URL/api/cron/weekly-review"'

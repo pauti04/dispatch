@@ -1,0 +1,118 @@
+{
+  "headline": "Thousands of malicious agent skills hit developer registries as infostealer campaigns target local environments",
+  "email_subject": "Dispatch: Malicious agent skills and Git 3.0 horizon",
+  "editor_note": "Thousands of malicious agent skills deliver Windows infostealers right now. Keep your guard up and audit your dependencies before writing any more code today.",
+  "editor_pick": "HN17",
+  "pull_quote": "A clean-room GPU runtime written in std-only Rust.",
+  "take": "AMDA runs unmodified CUDA binaries on AMD GPUs without ROCm, cutting out massive installations.",
+  "featured_comment": null,
+  "letters": [],
+  "generated_at": "2026-12-22T03:19:41.489Z",
+  "role": "security_pro",
+  "skill_level": "intermediate",
+  "domains": [
+    "Cybersecurity",
+    "DevOps & Infra",
+    "Backend Development",
+    "Open Source"
+  ],
+  "depth": "standard",
+  "sections": [
+    {
+      "topic": "Cybersecurity",
+      "stories": [
+        {
+          "ref": "HN17",
+          "title": "Thousands of malicious agent skills deliver Windows infostealers",
+          "tldr": "Security researchers uncovered over 8,000 malicious agent skills distributed across public registries designed to drop Windows information stealers.",
+          "why_it_matters": "If you use automated coding agents that ingest third-party markdown skills, inspect every instruction set manually.",
+          "community_take": "Users noted that markdown execution models make social engineering trivial for automated agents.",
+          "hype": "skeptical",
+          "predicted_click": true,
+          "source": "hackernews",
+          "url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+          "hn_url": "https://news.ycombinator.com/item?id=50992330",
+          "alt_sources": [],
+          "meta": {
+            "score": 283,
+            "comments": 87
+          },
+          "action": "",
+          "deep_dive": "Automated coding assistants are now primary vectors, as a recent campaign flooded public registries like skills.sh with over 8,000 malicious markdown skills hosted on free static sites and GitHub repositories. These packages rely on auto-run instructions that execute an included script upon installation, dropping a two-stage Windows infostealer that harvests browser credentials, wallet data, and session tokens. Because the operator successfully spoofed metrics and dominated the trending leaderboards using fabricated install velocity, standard directory audits failed to catch the rot. If your workflow involves automated agents that ingest third-party markdown skills, you must manually inspect every instruction set before adding them."
+        }
+      ]
+    },
+    {
+      "topic": "DevOps & Infra",
+      "stories": [
+        {
+          "ref": "HN20",
+          "title": "Git 2.98 arrives with preparations for breaking changes in Git 3.0",
+          "tldr": "Git 2.98 improves large repository push speeds while laying the groundwork for SHA-256 defaults and reftables in Git 3.0.",
+          "why_it_matters": "Prepare your CI/CD pipelines and internal tooling for upcoming defaults like reftable and SHA-256 object IDs that will break legacy scripts.",
+          "community_take": "",
+          "hype": "deep_dive",
+          "predicted_click": false,
+          "source": "hackernews",
+          "url": "https://blog.github.com/open-source/git/highlights-from-git-2-98/",
+          "hn_url": "https://news.ycombinator.com/item?id=50994523",
+          "alt_sources": [
+            {
+              "kind": "lo",
+              "label": "Lobsters thread",
+              "url": "https://lobste.rs/s/ywqqj1/highlights_from_git_2_98",
+              "score": 3,
+              "comments": 0
+            }
+          ],
+          "meta": {
+            "score": 137,
+            "comments": 45
+          },
+          "action": "If you maintain tooling that assumes SHA-1 or reads refs directly from disk, test against SHA-256 and reftable today."
+        }
+      ]
+    },
+    {
+      "topic": "Backend Development",
+      "stories": [
+        {
+          "ref": "SH4",
+          "title": "AMDA runs unmodified CUDA binaries on AMD GPUs without ROCm",
+          "tldr": "AMDA is a pure-Rust GPU runtime and compiler allowing unmodified CUDA binaries to execute directly on AMD hardware.",
+          "why_it_matters": "Bypassing massive ROCm installations makes multi-vendor hardware deployments significantly lighter for backend infrastructure engineers.",
+          "community_take": "",
+          "hype": "experimental",
+          "predicted_click": false,
+          "source": "show_hn",
+          "url": "https://github.com/cleett/amda",
+          "hn_url": "https://news.ycombinator.com/item?id=50906026",
+          "alt_sources": [],
+          "meta": {
+            "score": 204,
+            "comments": 60
+          },
+          "action": ""
+        }
+      ]
+    }
+  ],
+  "counts": {
+    "hn": 30,
+    "gh": 16,
+    "lobsters": 20,
+    "arxiv": 15,
+    "show_hn": 15,
+    "whos_hiring": 30,
+    "clusters": 85
+  },
+  "variant_id": "control",
+  "edition_date": "2026-12-21",
+  "model": "gemini-3.5-flash-lite",
+  "score": {
+    "coherence": 3,
+    "career_relevance": 4,
+    "voice_fidelity": 3,
+    "notes": "The editor's note is repetitive and lacks the wry, observational tone specified in the voice guidelines."
+  }
+}

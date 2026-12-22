@@ -1,67 +1,80 @@
-# Deploy playbook — Dispatch
+# Deploy playbook
 
-Step-by-step from zero to live URLs. Total time: ~45 min if you've never used these services before, ~15 min if you have.
-
-Three external services + two hosts. All have free tiers that cover Dispatch's first ~100 active users.
+Two separate steps. Part A turns on the daily public edition and needs no server. Part B adds accounts, personal editions, and email.
 
 ---
+
+# Part A: the daily public edition
+
+A scheduled GitHub Action writes the edition each weekday and commits it to the `editions` branch. The site, the RSS feed, and the browser extension read it from there.
+
+1. **Get a key.** A free [Gemini key](https://aistudio.google.com/apikey) covers it: a run is about 40 requests, and the free tier allows 15 a minute, so it takes about five minutes. An OpenAI key works too, if the account has credit.
+2. **Add the key to GitHub:** repository → Settings → Secrets and variables → Actions → New repository secret, named `GEMINI_API_KEY` (or `OPENAI_API_KEY`).
+3. **Run it once by hand:** Actions → Daily edition → Run workflow. The first run creates the `editions` branch, starting from the editions bundled in `client/public/editions/`. Without the secret it still creates the branch, but writes no edition.
+4. **Deploy the site** if you have not since the branch was created:
+   ```bash
+   cd client
+   npx vercel --prod
+   ```
+
+After that it runs on weekdays at 10:30 UTC. New editions appear without redeploying the site. GitHub can start scheduled runs late, and turns them off after 60 days without activity in a public repository.
+
+If a run fails, the site keeps showing the last edition. The job refuses to publish when fewer than three sources respond.
+
+---
+
+# Part B: accounts, personal editions, email
+
+You need a Postgres database, a Resend account with a verified domain, and somewhere to run the server. Render's free web service works to start with; its cron jobs [cost at least $1 a month each](https://render.com/docs/cronjobs).
 
 ## 0. Prerequisites
 
-- [ ] GitHub repo pushed (Render + Vercel both build from GitHub)
-- [ ] Node 18+ locally (for the smoke test before deploying)
-- [ ] One OpenAI API key with credit on it
-- [ ] Decision made: which email address are you sending FROM? (`onboarding@resend.dev` is fine for launch; custom domain comes later)
+- [ ] GitHub repo pushed (Render builds from GitHub)
+- [ ] Node 20+ locally (for the smoke test before deploying)
+- [ ] An OpenAI API key with credit on it
+- [ ] A domain you control, for sending email
 
 ---
 
-## 1. Neon (Postgres) — 5 min
+## 1. Neon (Postgres), 5 min
 
-1. Go to [neon.tech](https://neon.tech) → sign up (GitHub login works)
-2. Create a new project: name it `dispatch`, region close to you
-3. After provisioning: click **Connection Details** → copy the **pooled** connection string (it ends in `-pooler.…`)
-4. Save it somewhere — you'll paste it as `DATABASE_URL` in three places (local, Render web, Render cron)
+Any Postgres 13+ works. With Neon:
+
+1. Go to [neon.tech](https://neon.tech) and sign up
+2. Create a project named `dispatch`, in a region close to you
+3. **Connection Details** → copy the **pooled** connection string (it contains `-pooler`)
+4. Change `sslmode=require` to `sslmode=verify-full` in it
 
 **Sanity check:**
 ```bash
 cd server
-DATABASE_URL="postgres://...?sslmode=require" npm run migrate
+DATABASE_URL="postgres://...?sslmode=verify-full" npm run migrate
 ```
-Expected: lines like `applied: 001_init.sql` through `016_push_tokens.sql`. If you see `relation already exists`, that migration already ran — fine.
+Expected: `applied: 001_init.sql` through `019_founder_notes.sql`. Running it again applies nothing.
 
 ---
 
-## 2. Resend (email) — 5 min
+## 2. Resend (email), 5 min plus DNS
 
-1. Go to [resend.com](https://resend.com) → sign up
-2. **API Keys** → create one named `dispatch-prod` → copy it (starts with `re_…`)
-3. For launch, use the default sender: `Dispatch <onboarding@resend.dev>`. No domain verification needed; you can send 3,000 emails / month.
-4. Optional (later): add a custom domain. Resend gives you DNS records to paste into your registrar.
+1. Go to [resend.com](https://resend.com) and sign up
+2. **API Keys** → create one named `dispatch-prod`
+3. **Domains** → add yours and create the DNS records it lists. [`email-domain.md`](email-domain.md) walks through it.
 
-**Sanity check:**
-```bash
-curl -X POST 'https://api.resend.com/emails' \
-  -H "Authorization: Bearer $RESEND_API_KEY" \
-  -H 'Content-Type: application/json' \
-  -d '{"from":"onboarding@resend.dev","to":"YOUR_EMAIL","subject":"Resend test","html":"<p>hi</p>"}'
-```
-Expected: `{"id":"..."}`. Email arrives in <30s.
+Until a domain is verified, Resend's shared sender (`onboarding@resend.dev`) [only delivers to your own address](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain). That is enough to test with, but nobody else will get a sign-in link.
 
 ---
 
-## 3. OpenAI — 2 min
+## 3. OpenAI
 
-You already have a key. Make sure the project has at least $5 of credit (Dispatch's first 100 users will burn ~$15/mo; first day of testing is a few cents).
+Check that the account has credit, and set a monthly budget limit. Don't use a free Gemini key for real readers: Google may use free-tier requests to improve its products, and the privacy page names OpenAI. No per-user cost has been measured yet: watch `/api/admin/cost` for the first days.
 
 ---
 
-## 4. Local smoke test BEFORE deploying — 10 min
-
-Don't skip this. Catches 80% of deploy issues before they cost you a hot reload cycle.
+## 4. Local smoke test before deploying, 10 min
 
 ```bash
 # server/.env — fill in EVERY required var from .env.example
-DATABASE_URL=postgres://...?sslmode=require       # from step 1
+DATABASE_URL=postgres://...?sslmode=verify-full   # from step 1
 RESEND_API_KEY=re_...                              # from step 2
 OPENAI_API_KEY=sk-...                              # your key
 JWT_SECRET=$(openssl rand -hex 32)
@@ -88,7 +101,7 @@ npm run dev              # http://localhost:5173
 End-to-end test (clicking through):
 
 - [ ] Open `http://localhost:5173/` → landing renders, hero says "Reading HackerNews is a part-time job"
-- [ ] Open `/demo` → annotated edition loads in <2s (pre-warm is running on boot)
+- [ ] Open `/demo` → the latest public edition, with notes
 - [ ] Open `/try` → pick role + skill + beats → click Generate → brief streams in
 - [ ] Open `/signup` → enter your real email → check inbox for magic link
 - [ ] Click the magic link → lands on `/account` with you signed in
@@ -105,7 +118,9 @@ If all 9 pass: ship it. If any fail: fix locally first — deploy debugging is s
 
 ---
 
-## 5. Render (backend + cron) — 15 min
+## 5. Render (backend and cron), 15 min
+
+The quickest way is **New +** → **Blueprint**, which reads [`render.yaml`](../render.yaml) and creates everything below. By hand:
 
 ### 5a. Web Service
 
@@ -118,41 +133,43 @@ If all 9 pass: ship it. If any fail: fix locally first — deploy debugging is s
    - **Build Command:** `npm install && npm run migrate`
    - **Start Command:** `node server.js`
    - **Instance Type:** Free
-4. **Environment** tab → add all the vars from your local `.env`. Critical: `APP_URL` should point at your *Vercel* URL (you'll know it after step 6 — start with a guess like `https://dispatch.vercel.app`, fix later).
+4. **Environment** tab → add all the vars from your local `.env`. Critical: `APP_URL` should point at your *Vercel* URL (you'll know it after step 6 — `https://dispatch-six-rho.vercel.app` for the current one).
 5. **Create Web Service** → wait for the first deploy (~3 min)
 6. Once live, copy the URL (e.g. `https://dispatch-server.onrender.com`) — you need it for Vercel
 
 **Sanity check:** `curl https://dispatch-server.onrender.com/api/health` → `{"ok":true}`
 
-### 5b. Cron Job
+### 5b. Cron jobs
 
-1. Render dashboard → **New +** → **Cron Job**
-2. Settings:
-   - **Name:** `dispatch-cron`
-   - **Root Directory:** `server`
-   - **Runtime:** Node
-   - **Build Command:** `npm install`
-   - **Schedule:** `0 * * * *` (top of every hour, UTC)
-   - **Command:** `curl -X POST -H "x-cron-secret: $CRON_SECRET" https://dispatch-server.onrender.com/api/cron/dispatch`
-   - Set `CRON_SECRET` env var to the same value as the web service
-3. Optional second cron — Weekly Review:
-   - **Schedule:** `0 9 * * 0` (Sundays 09:00 UTC)
-   - **Command:** `curl -X POST -H "x-cron-secret: $CRON_SECRET" https://dispatch-server.onrender.com/api/cron/weekly-review`
+Two, both with `CRON_SECRET` set to the same value as the web service:
+
+| Name | Schedule (UTC) | Command |
+|---|---|---|
+| `dispatch-cron-hourly` | `0 * * * *` | `curl -fsS -X POST -H "x-cron-secret: $CRON_SECRET" https://dispatch-server.onrender.com/api/cron/dispatch` |
+| `dispatch-cron-weekly` | `0 9 * * 0` | `curl -fsS -X POST -H "x-cron-secret: $CRON_SECRET" https://dispatch-server.onrender.com/api/cron/weekly-review` |
+
+The hourly job picks up readers for three hours after their send time, so one late or failed run does not lose an edition.
 
 ---
 
-## 6. Vercel (frontend) — 5 min
+## 6. Vercel (frontend), 5 min
 
-1. Go to [vercel.com](https://vercel.com) → sign in (GitHub)
-2. **Add New** → **Project** → import this repo
-3. Settings:
-   - **Framework Preset:** Vite
-   - **Root Directory:** `client`
-   - **Build Command:** `npm run build` (default — leave it)
-   - **Output Directory:** `dist` (default)
-4. **Environment Variables:** add `VITE_API_URL=https://dispatch-server.onrender.com`
-5. **Deploy**
-6. Once live, copy the URL (e.g. `https://dispatch-app.vercel.app`) — go back to Render and update `APP_URL` env var there
+The sign-in cookie only works when the site and the API share an address, so have Vercel pass the server's paths through instead of calling Render from the browser.
+
+1. In `client/vercel.json`, add these before the last rewrite, with your Render address:
+   ```json
+   { "source": "/api/:path*", "destination": "https://dispatch-server.onrender.com/api/:path*" },
+   { "source": "/share/:path*", "destination": "https://dispatch-server.onrender.com/share/:path*" },
+   { "source": "/story/:path*", "destination": "https://dispatch-server.onrender.com/story/:path*" },
+   { "source": "/beats/:path*", "destination": "https://dispatch-server.onrender.com/beats/:path*" },
+   { "source": "/reports/:path*", "destination": "https://dispatch-server.onrender.com/reports/:path*" },
+   { "source": "/p/:path*", "destination": "https://dispatch-server.onrender.com/p/:path*" },
+   ```
+2. Set `VITE_API_URL=same-origin` in the Vercel project's environment variables
+3. Deploy with `npx vercel --prod` from `client/`
+4. Set `APP_URL` on Render to the site's address
+
+This part has not been run on real hosts yet, so check the streaming brief on `/try` first.
 
 ---
 
@@ -170,7 +187,7 @@ If everything's green: you're shipped.
 ## 8. Post-launch checklist (first 48 hours)
 
 - [ ] Monitor Render logs for unhandled rejections (`grep unhandledRejection`)
-- [ ] Watch the OpenAI dashboard — daily cost should be under $1/day for first 10 signups
+- [ ] Watch the OpenAI dashboard and write down the cost per edition
 - [ ] After 24h, hit `/api/admin/cost` (gated by your `ADMIN_EMAILS`) — should match OpenAI dashboard
 - [ ] After 48h, check the cron is firing on time — `editions` table should have one row per active user per weekday
 
@@ -178,17 +195,20 @@ If everything's green: you're shipped.
 
 ## Troubleshooting
 
-**"Migration failed: relation already exists"**
-The migration runner is idempotent across runs but not partial-run safe. If a migration crashed halfway, the `_migrations` table didn't get the row but the table did get created. Manually `INSERT INTO _migrations (filename) VALUES ('001_init.sql')` and re-run.
+**A migration fails**
+Each migration runs in a transaction, so a failed one leaves nothing behind. Fix the cause and run `npm run migrate` again.
 
 **Render web service sleeps after inactivity**
 Free tier behavior — first request after sleep takes ~30s. Fine for the cron and OG-image traffic; not great for synchronous SSE. Upgrade to Starter ($7/mo) when you start sending real briefs to real subscribers.
 
 **Magic links go to spam**
-Resend default sender (`onboarding@resend.dev`) hits spam ~10% of the time. Resolution: add a custom domain in Resend, update `FROM_EMAIL` to `Dispatch <dispatch@yourdomain.com>`. Takes ~24h for DNS propagation.
+Check the DKIM, SPF, and DMARC records in [`email-domain.md`](email-domain.md).
+
+**Magic links never arrive for anyone but you**
+The sending domain is not verified in Resend. See step 2.
 
 **Cost spikes**
-Most likely the embedding pre-filter is disabled or `BRIEF_PREFILTER_TOPN` is too high. Default 30 cuts writer cost ~70%. Drop to 20 if cost is still high.
+Most likely the embedding pre-filter is disabled or `BRIEF_PREFILTER_TOPN` is too high. The default is 30. Drop to 20 if the cost is still high.
 
 **`/api/sample` returns "Couldn't load today's sample"**
-Server boot prewarm hasn't finished. Either wait (~30s after boot) or the OpenAI key is missing/invalid. Check Render logs.
+The API key is missing, invalid, or out of credit. Check the server logs.

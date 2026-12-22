@@ -51,7 +51,7 @@ export default function Referrals() {
       <main id="main" tabIndex={-1} className="max-w-3xl mx-auto px-6 py-12 space-y-12">
         <section className="text-center">
           <p className="eyebrow mb-3">Your invite stats</p>
-          <h2 className="font-display text-4xl text-paper leading-tight mb-3">
+          <h2 className="font-display text-4xl text-ink leading-tight mb-3">
             People you've brought to Dispatch.
           </h2>
           <div className="referrals-stats">
@@ -69,17 +69,17 @@ export default function Referrals() {
             </div>
           </div>
           {link && (
-            <p className="font-mono text-xs text-paper-dim mt-6 break-all">
-              Your link: <a className="text-gold" href={link}>{link}</a>
+            <p className="font-mono text-xs text-ink-dim mt-6 break-all">
+              Your link: <a className="text-spot" href={link}>{link}</a>
             </p>
           )}
         </section>
 
-        <hr className="rule-gold" />
+        <hr className="rule-heavy" />
 
         <section>
           <p className="eyebrow text-center mb-3">All-time leaderboard</p>
-          <h3 className="font-display text-2xl text-paper text-center mb-6">
+          <h3 className="font-display text-2xl text-ink text-center mb-6">
             Top inviters on Dispatch.
           </h3>
           {board?.leaderboard?.length ? (
@@ -93,8 +93,8 @@ export default function Referrals() {
               ))}
             </ol>
           ) : (
-            <p className="font-serif-body text-paper-dim italic text-center">
-              No referrals yet. <Link to="/account" className="text-gold">Grab your link from your account</Link> and be first on the board.
+            <p className="font-serif-body text-ink-dim italic text-center">
+              No referrals yet. <Link to="/account" className="text-spot">Grab your link from your account</Link> and be first on the board.
             </p>
           )}
         </section>

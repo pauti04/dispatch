@@ -31,11 +31,11 @@ export default function Verify() {
       <Masthead subscript={state.loading ? "Verifying your link…" : "Sign-in failed"} />
       <main id="main" tabIndex={-1} className="max-w-xl mx-auto px-6 py-16 text-center">
         {state.loading ? (
-          <p className="font-serif-body text-paper-dim text-lg italic">Just a moment…</p>
+          <p className="font-serif-body text-ink-dim text-lg italic">Just a moment…</p>
         ) : (
           <>
             <p className="eyebrow mb-3">Sign-in failed</p>
-            <h2 className="font-display text-3xl text-paper mb-4">That link didn't work.</h2>
+            <h2 className="font-display text-3xl text-ink mb-4">That link didn't work.</h2>
             <p className="font-mono text-sm text-muted break-words mb-8">{state.error}</p>
             <Link to="/login" className="btn-primary">
               Request a new link

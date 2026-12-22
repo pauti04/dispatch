@@ -54,17 +54,17 @@ export default function Streak() {
       <main id="main" tabIndex={-1} className="max-w-2xl mx-auto px-6 py-12">
         <div className="text-center mb-8">
           <p className="eyebrow mb-3">Your subscription habit</p>
-          <h2 className="font-display text-4xl text-paper leading-tight mb-3">
+          <h2 className="font-display text-4xl text-ink leading-tight mb-3">
             Day {localStreak?.streak ?? 1} on Dispatch.
           </h2>
-          <p className="font-serif-body text-paper-dim leading-relaxed">
+          <p className="font-serif-body text-ink-dim leading-relaxed">
             {data == null
               ? "Loading…"
               : `You've received ${data.edition_count} edition${data.edition_count === 1 ? "" : "s"} so far.`}
           </p>
         </div>
 
-        <hr className="rule-gold mb-6" />
+        <hr className="rule-heavy mb-6" />
 
         <p className="eyebrow text-center mb-3">Last two weeks</p>
         <div className="streak-sparkline">

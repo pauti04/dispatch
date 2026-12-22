@@ -3,7 +3,7 @@
 
 import OpenAI from "openai";
 import dotenv from "dotenv";
-import { sql } from "./db.js";
+import { pool, sql } from "./db.js";
 import { logUsage } from "./usage.js";
 
 dotenv.config();
@@ -74,6 +74,7 @@ export async function scoreBriefAsync({ brief, editionSlug, requestId, variantId
     if ([score.coherence, score.career_relevance, score.voice_fidelity].every((v) => v == null)) {
       return null;
     }
+    if (!pool) return score;
     try {
       await sql`
         insert into brief_scores

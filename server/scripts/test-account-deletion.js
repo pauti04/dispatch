@@ -10,7 +10,7 @@
 
 import dotenv from "dotenv";
 import crypto from "node:crypto";
-import { sql, findOrCreateUserByEmail, upsertPrefs, insertEdition, deleteUser, getUserById } from "../db.js";
+import { sql, pool, findOrCreateUserByEmail, upsertPrefs, insertEdition, deleteUser, getUserById } from "../db.js";
 
 dotenv.config();
 
@@ -75,7 +75,7 @@ async function seedUser() {
 
   // letters
   if (await tableExists("letters")) {
-    await sql`insert into letters (user_id, edition_slug, body, author_name) values (${user.id}, ${slug}, 'test letter body', 'test')`;
+    await sql`insert into letters (user_id, edition_slug, body) values (${user.id}, ${slug}, 'test letter body')`;
   }
 
   // clicks
@@ -126,22 +126,24 @@ async function seedUser() {
   return user;
 }
 
+async function countWhere(table, col, value) {
+  const { rows } = await pool.query(`select count(*)::int as n from ${table} where ${col} = $1`, [value]);
+  return rows[0].n;
+}
+
 async function countRows(userId, email) {
   const counts = {};
   for (const { table, col } of USER_BOUND_TABLES) {
     if (!(await tableExists(table))) continue;
-    const r = await sql.unsafe(`select count(*)::int as n from ${table} where ${col} = $1`, [userId]);
-    counts[table] = Number(r[0]?.n || 0);
+    counts[table] = await countWhere(table, col, userId);
   }
   for (const { table, col } of EMAIL_BOUND_TABLES) {
     if (!(await tableExists(table))) continue;
-    const r = await sql.unsafe(`select count(*)::int as n from ${table} where ${col} = $1`, [email]);
-    counts[table] = Number(r[0]?.n || 0);
+    counts[table] = await countWhere(table, col, email);
   }
   for (const table of SET_NULL_TABLES) {
     if (!(await tableExists(table))) continue;
-    const r = await sql.unsafe(`select count(*)::int as n from ${table} where user_id = $1`, [userId]);
-    counts[`${table} (expects 0 after set-null)`] = Number(r[0]?.n || 0);
+    counts[`${table} (expects 0 after set-null)`] = await countWhere(table, "user_id", userId);
   }
   return counts;
 }
@@ -191,10 +193,10 @@ async function main() {
   } catch {}
 
   if (fails > 0) {
-    console.error(`\n❌ ${fails} table(s) have orphan rows after deletion. Investigate.`);
+    console.error(`\nFAIL: ${fails} table(s) have orphan rows after deletion. Investigate.`);
     process.exit(1);
   }
-  console.log("\n✅ All user-bound rows cleaned. Account deletion is GDPR-safe.");
+  console.log("\nOK: All user-bound rows cleaned. Account deletion is GDPR-safe.");
   process.exit(0);
 }
 

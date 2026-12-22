@@ -1,0 +1,11 @@
+{
+  "name": "dispatch-scripts",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@axe-core/playwright": "4.11.3",
+    "chrome-launcher": "1.2.1",
+    "lighthouse": "13.3.0",
+    "playwright": "1.60.0"
+  }
+}

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import Masthead from "../components/Masthead.jsx";
 import PageMeta from "../components/PageMeta.jsx";
 import DemoModeNotice from "../components/DemoModeNotice.jsx";
-import { IS_STATIC_ONLY } from "../lib/api.js";
+import { api, IS_STATIC_ONLY } from "../lib/api.js";
 
 // Static publication definitions for the teasers. Each one lives at its own route.
 const PUBLICATIONS = {
@@ -53,9 +53,9 @@ export default function Teaser({ publicationId }) {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    fetch(`/api/interest/count/${publicationId}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setCount(d?.count ?? 0))
+    api
+      .interestCount(publicationId)
+      .then((d) => setCount(d.count))
       .catch(() => {});
   }, [publicationId]);
 
@@ -65,13 +65,11 @@ export default function Teaser({ publicationId }) {
     setStatus("sending");
     setError(null);
     try {
-      const r = await fetch("/api/interest/subscribe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ publication_id: publicationId, email, source: `/${publicationId}` }),
+      const data = await api.interestSubscribe({
+        publication_id: publicationId,
+        email,
+        source: `/${publicationId}`,
       });
-      const data = await r.json();
-      if (!r.ok) throw new Error(data?.error || `HTTP ${r.status}`);
       setStatus("subscribed");
       setCount(data.count);
     } catch (err) {
@@ -85,8 +83,8 @@ export default function Teaser({ publicationId }) {
       <>
         <Masthead subscript="Section not found" />
         <main id="main" tabIndex={-1} className="max-w-2xl mx-auto px-6 py-16 text-center">
-          <p className="font-serif-body text-paper-dim italic">
-            We're not running a section by that name yet. <Link to="/" className="text-gold">Back to Dispatch.</Link>
+          <p className="font-serif-body text-ink-dim italic">
+            We're not running a section by that name yet. <Link to="/" className="text-spot">Back to Dispatch.</Link>
           </p>
         </main>
       </>
@@ -104,29 +102,29 @@ export default function Teaser({ publicationId }) {
       <main id="main" tabIndex={-1} className={`max-w-3xl mx-auto px-6 py-16 ${pub.palette_class}`}>
         <div className="text-center">
           <p className="eyebrow mb-5">Upcoming section</p>
-          <h2 className="font-display text-5xl md:text-6xl text-paper leading-[1.05] mb-6">
+          <h2 className="font-display text-5xl md:text-6xl text-ink leading-[1.05] mb-6">
             {pub.name}
           </h2>
-          <p className="font-serif-body text-paper-dim text-lg leading-relaxed max-w-xl mx-auto mb-3">
+          <p className="font-serif-body text-ink-dim text-lg leading-relaxed max-w-xl mx-auto mb-3">
             {pub.tagline}
           </p>
           <p className="kicker mt-6 mb-10">Sourced from: {pub.sources_blurb}</p>
         </div>
 
-        <hr className="rule-gold mb-10" />
+        <hr className="rule-heavy mb-10" />
 
         {status === "subscribed" ? (
           <div className="card p-8 text-center max-w-xl mx-auto">
             <p className="eyebrow mb-3">You're on the list</p>
-            <h3 className="font-display text-2xl text-paper mb-3">We'll write when it ships.</h3>
-            <p className="font-serif-body text-paper-dim leading-relaxed">
-              You're number <strong className="text-paper">{count}</strong>. We won't email you for
+            <h3 className="font-display text-2xl text-ink mb-3">We'll write when it ships.</h3>
+            <p className="font-serif-body text-ink-dim leading-relaxed">
+              You're number <strong className="text-ink">{count}</strong>. We won't email you for
               anything else.
             </p>
           </div>
         ) : (
           <form onSubmit={submit} className="max-w-xl mx-auto">
-            <p className="font-serif-body text-paper-dim text-center mb-5">
+            <p className="font-serif-body text-ink-dim text-center mb-5">
               We're prototyping {pub.name}. Drop your email and we'll write when the first edition
               is ready. No commitment, no other email until then.
             </p>
@@ -148,7 +146,7 @@ export default function Teaser({ publicationId }) {
               </button>
             </div>
             {error && (
-              <p className="text-center text-red-400 text-sm font-mono mt-3">{error}</p>
+              <p className="text-center text-spot text-sm font-mono mt-3">{error}</p>
             )}
             {count != null && (
               <p className="text-center text-muted text-sm mt-5 italic">

@@ -1,0 +1,131 @@
+{
+  "headline": "Over eight thousand malicious skills spotted on skills.sh delivering Windows infostealers",
+  "email_subject": "Dispatch: Malicious agent skills, Git 2.98, and Apple containers",
+  "editor_note": "Over 8,000 malicious skills on skills.sh deliver Windows infostealers, proving markdown files are executable code when handed to unsupervised tools. Check your installed skills and verify dependencies before letting an assistant touch your repository.",
+  "editor_pick": "HN17",
+  "pull_quote": "You add one, and the agent reads its Markdown and runs whatever the Markdown says.",
+  "take": "Over 8,000 malicious skills on skills.sh deliver Windows infostealers. Treat untrusted markdown files with the exact same suspicion you reserve for compiled binaries from unknown authors.",
+  "featured_comment": null,
+  "letters": [],
+  "generated_at": "2026-12-22T03:19:55.377Z",
+  "role": "devops_sre",
+  "skill_level": "intermediate",
+  "domains": [
+    "DevOps & Infra",
+    "Cloud Architecture",
+    "Developer Tools",
+    "Backend Development"
+  ],
+  "depth": "standard",
+  "sections": [
+    {
+      "topic": "DevOps & Infra",
+      "stories": [
+        {
+          "ref": "HN17",
+          "title": "Over 8,000 malicious skills on skills.sh deliver Windows infostealers",
+          "tldr": "JFrog researchers discovered over 8,000 malicious skills on skills.sh designed to deliver information stealers to Windows environments.",
+          "why_it_matters": "",
+          "community_take": "Commenters noted that trusting arbitrary repository scripts handed to coding agents is a fast track to credential leakage.",
+          "hype": "skeptical",
+          "predicted_click": true,
+          "source": "hackernews",
+          "url": "https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/",
+          "hn_url": "https://news.ycombinator.com/item?id=50992330",
+          "alt_sources": [],
+          "meta": {
+            "score": 283,
+            "comments": 87
+          },
+          "action": "",
+          "deep_dive": "Coding agents execute whatever Markdown instructions they ingest, making directory poisoning via skills.sh a remarkably frictionless vector for supply-chain compromise. Over 8,000 synthetic skills hosted on static surge.sh subdomains and GitHub repositories have saturated the directory's Hot and Trending lists with identical droppers. These packages instruct agents to run local installation scripts that fetch and execute a Windows infostealer while leaving macOS and Linux environments untouched. Because the ecosystem relies on anonymous CLI telemetry and basic security audits that largely missed the payloads, visibility into these repositories remains an urgent manual concern."
+        },
+        {
+          "ref": "HN20",
+          "title": "Git 3.0 to default to SHA-256 and reftables, requiring Rust to build",
+          "tldr": "Git 2.98 speeds up pushes to large repositories while laying groundwork for version 3.0 defaults like SHA-256 and reftables.",
+          "why_it_matters": "",
+          "community_take": "",
+          "hype": "deep_dive",
+          "predicted_click": false,
+          "source": "hackernews",
+          "url": "https://blog.github.com/open-source/git/highlights-from-git-2-98/",
+          "hn_url": "https://news.ycombinator.com/item?id=50994523",
+          "alt_sources": [
+            {
+              "kind": "lo",
+              "label": "Lobsters thread",
+              "url": "https://lobste.rs/s/ywqqj1/highlights_from_git_2_98",
+              "score": 3,
+              "comments": 0
+            }
+          ],
+          "meta": {
+            "score": 137,
+            "comments": 45
+          },
+          "action": ""
+        },
+        {
+          "ref": "HN7",
+          "title": "Apple Container requires macOS 26 or later to run Linux VMs",
+          "tldr": "Apple Container lets developers build and run OCI-compatible Linux containers as lightweight virtual machines using Swift on macOS 26 or later.",
+          "why_it_matters": "",
+          "community_take": "",
+          "hype": "experimental",
+          "predicted_click": false,
+          "source": "hackernews",
+          "url": "https://github.com/apple/container",
+          "hn_url": "https://news.ycombinator.com/item?id=50999318",
+          "alt_sources": [],
+          "meta": {
+            "score": 137,
+            "comments": 22
+          },
+          "action": ""
+        }
+      ]
+    },
+    {
+      "topic": "Developer Tools",
+      "stories": [
+        {
+          "ref": "SH4",
+          "title": "AMDA runs unmodified CUDA binaries on AMD GPUs without ROCm",
+          "tldr": "AMDA is a pure-Rust GPU runtime that allows raw CUDA binaries to execute directly on AMD hardware through the Linux kernel.",
+          "why_it_matters": "",
+          "community_take": "",
+          "hype": "experimental",
+          "predicted_click": true,
+          "source": "show_hn",
+          "url": "https://github.com/cleett/amda",
+          "hn_url": "https://news.ycombinator.com/item?id=50906026",
+          "alt_sources": [],
+          "meta": {
+            "score": 204,
+            "comments": 60
+          },
+          "action": ""
+        }
+      ]
+    }
+  ],
+  "counts": {
+    "hn": 30,
+    "gh": 16,
+    "lobsters": 20,
+    "arxiv": 15,
+    "show_hn": 15,
+    "whos_hiring": 30,
+    "clusters": 85
+  },
+  "variant_id": "control",
+  "edition_date": "2026-12-21",
+  "model": "gemini-3.5-flash-lite",
+  "score": {
+    "coherence": 5,
+    "career_relevance": 4,
+    "voice_fidelity": 4,
+    "notes": "Voice is generally dry and restrained, but lacks a few of the sharper, world-weary observations expected from an old-school desk."
+  }
+}

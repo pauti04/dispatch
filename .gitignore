@@ -8,6 +8,9 @@ build/
 .cache/
 .parcel-cache/
 
+# Local demo: its database, mailbox, and build
+.demo/
+
 # Secrets — belt-and-suspenders. NEVER commit secrets.
 .env
 .env.*

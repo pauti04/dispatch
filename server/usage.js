@@ -124,7 +124,7 @@ export async function checkDailyCostThreshold() {
     if (lastAlertedUtcDay === today) return; // already fired today
     lastAlertedUtcDay = today;
 
-    const text = `🟠 Dispatch — today's OpenAI spend has crossed $${THRESHOLD_USD.toFixed(2)} (now $${todayUsd.toFixed(2)}). Investigate /admin/costs.`;
+    const text = `Dispatch cost alert: today's OpenAI spend has crossed $${THRESHOLD_USD.toFixed(2)} (now $${todayUsd.toFixed(2)}). Investigate /admin/costs.`;
     await fetch(WEBHOOK_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

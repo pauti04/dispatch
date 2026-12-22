@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import Masthead from "../components/Masthead.jsx";
 import DemoModeNotice from "../components/DemoModeNotice.jsx";
+import WriteTodayButton from "../components/WriteTodayButton.jsx";
 import { ROLES, SKILL_LEVELS, DOMAINS, roleLabel, skillLabel } from "../topics.js";
 import { api, IS_STATIC_ONLY } from "../lib/api.js";
 
@@ -51,7 +52,7 @@ export default function Account() {
       <>
         <Masthead subscript="Loading your account…" />
         <main id="main" tabIndex={-1} className="max-w-xl mx-auto px-6 py-16 text-center">
-          <p className="font-serif-body text-paper-dim italic">Just a moment…</p>
+          <p className="font-serif-body text-ink-dim italic">Just a moment…</p>
         </main>
       </>
     );
@@ -106,9 +107,9 @@ export default function Account() {
   const onTestSend = async () => {
     setTestSendStatus("sending");
     try {
-      await api.testSend();
-      setTestSendStatus("sent");
-      setTimeout(() => setTestSendStatus(null), 4000);
+      const { outbox } = await api.testSend();
+      setTestSendStatus(outbox || "sent");
+      if (!outbox) setTimeout(() => setTestSendStatus(null), 4000);
     } catch (err) {
       setTestSendStatus(`error: ${err.message || err}`);
     }
@@ -134,18 +135,22 @@ export default function Account() {
         </div>
 
         {isWelcome && (
-          <div className="card p-6 border-gold/40">
+          <div className="card p-6 border-spot/40">
             <p className="eyebrow mb-2">Welcome aboard</p>
-            <h2 className="font-display text-2xl text-paper mb-2">Your subscription is set.</h2>
-            <p className="font-serif-body text-paper-dim leading-relaxed">
-              Your first edition arrives tomorrow at {user.send_time} local. Tweak anything below.
+            <h2 className="font-display text-2xl text-ink mb-2">Your subscription is set.</h2>
+            <p className="font-serif-body text-ink-dim leading-relaxed">
+              Your editions arrive at {user.send_time.slice(0, 5)} local time. Tweak anything below.
             </p>
           </div>
         )}
 
+        <section className="text-center">
+          <WriteTodayButton />
+        </section>
+
         <section>
           <p className="eyebrow mb-3">Role</p>
-          <p className="font-serif-body text-paper-dim text-sm italic mb-3">
+          <p className="font-serif-body text-ink-dim text-sm italic mb-3">
             We tune the brief to your role's career arc.
           </p>
           <select
@@ -204,7 +209,7 @@ export default function Account() {
         {domains.size > 0 && (
           <section>
             <p className="eyebrow mb-3">Beat weights — 1 (low) to 5 (high)</p>
-            <p className="font-serif-body text-paper-dim text-sm italic mb-3">
+            <p className="font-serif-body text-ink-dim text-sm italic mb-3">
               The editor uses these as soft priorities when picking + ordering stories.
             </p>
             <div>
@@ -235,7 +240,7 @@ export default function Account() {
 
         <section>
           <p className="eyebrow mb-3">Never show me…</p>
-          <p className="font-serif-body text-paper-dim text-sm italic mb-3">
+          <p className="font-serif-body text-ink-dim text-sm italic mb-3">
             Topics the editor will skip entirely. Useful for filtering out hype categories
             you've heard enough about.
           </p>
@@ -307,10 +312,10 @@ export default function Account() {
         <section>
           <p className="eyebrow mb-3">Vacation mode</p>
           {onVacation ? (
-            <div className="card p-4 border-gold/40 flex items-center justify-between gap-3 flex-wrap">
-              <p className="font-serif-body text-paper-dim italic">
+            <div className="card p-4 border-spot/40 flex items-center justify-between gap-3 flex-wrap">
+              <p className="font-serif-body text-ink-dim italic">
                 Paused until{" "}
-                <strong className="not-italic text-paper">
+                <strong className="not-italic text-ink">
                   {new Date(pausedUntil).toLocaleString(undefined, {
                     weekday: "long",
                     month: "long",
@@ -381,14 +386,19 @@ export default function Account() {
             {testSendStatus === "sending" ? "Sending…" : "Send me a test edition now"}
           </button>
           {testSendStatus === "sent" && <span className="kicker">✓ Sent — check your inbox</span>}
+          {testSendStatus?.startsWith("/") && (
+            <a className="kicker underline" href={testSendStatus} target="_blank" rel="noreferrer">
+              Open the local mailbox
+            </a>
+          )}
           {testSendStatus && testSendStatus.startsWith("error") && (
-            <span className="kicker text-red-400">{testSendStatus}</span>
+            <span className="kicker text-spot">{testSendStatus}</span>
           )}
           <span className="flex-1" />
           <button className="btn-ghost" onClick={onSignOut}>
             Sign out
           </button>
-          <button className="btn-ghost text-red-300 border-red-400/30" onClick={onDelete}>
+          <button className="btn-ghost text-spot border-spot/30" onClick={onDelete}>
             Delete account
           </button>
         </section>
@@ -502,8 +512,8 @@ function InviteCard() {
   return (
     <section className="invite-card">
       <p className="eyebrow mb-2">Invite a colleague</p>
-      <h3 className="font-display text-2xl text-paper mb-2">Send Dispatch to someone you respect.</h3>
-      <p className="font-serif-body text-paper-dim mb-4">
+      <h3 className="font-display text-2xl text-ink mb-2">Send Dispatch to someone you respect.</h3>
+      <p className="font-serif-body text-ink-dim mb-4">
         Share your personal link. We'll let you know when someone subscribes through it.
       </p>
       <div className="flex items-center gap-2 flex-wrap">
@@ -523,7 +533,7 @@ function InviteCard() {
           {invite?.count != null ? `${invite.count} ` : "— "}
           {invite?.count === 1 ? "person" : "people"} subscribed via your link
         </p>
-        {flash && <span className="kicker text-gold">· {flash}</span>}
+        {flash && <span className="kicker text-spot">· {flash}</span>}
       </div>
     </section>
   );
@@ -548,8 +558,8 @@ function RSSCard({ token }) {
   return (
     <section className="rss-card">
       <p className="eyebrow mb-2">Private RSS feed</p>
-      <h3 className="font-display text-2xl text-paper mb-2">Read Dispatch in your feed reader.</h3>
-      <p className="font-serif-body text-paper-dim mb-4">
+      <h3 className="font-display text-2xl text-ink mb-2">Read Dispatch in your feed reader.</h3>
+      <p className="font-serif-body text-ink-dim mb-4">
         A private feed of your editions. Don't share this URL — it's tied to your account.
       </p>
       <div className="flex items-center gap-2 flex-wrap">
@@ -564,7 +574,7 @@ function RSSCard({ token }) {
           Copy feed URL
         </button>
       </div>
-      {flash && <p className="kicker text-gold mt-3">· {flash}</p>}
+      {flash && <p className="kicker text-spot mt-3">· {flash}</p>}
     </section>
   );
 }

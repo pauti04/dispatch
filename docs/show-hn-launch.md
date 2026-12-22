@@ -1,6 +1,6 @@
 # Show HN launch kit — Dispatch · Tech
 
-A pre-written kit for the launch morning. Live in `docs/` (not visible to public).
+Draft copy for a launch that has not happened. The post below assumes email signup is live; until it is, link to `/today` and drop the delivery line. This file is in a public repository.
 
 ---
 
@@ -14,10 +14,10 @@ A pre-written kit for the launch morning. Live in `docs/` (not visible to public
 ```
 Hey HN. I built Dispatch — a daily five-minute morning brief for working developers.
 
-Each morning an AI editor reads HackerNews, GitHub Trending, Lobsters, Reddit, arXiv,
-Show HN, and the month's hiring + layoff signal. It then writes you a brief in a
-tight editorial voice — tuned to your role and the beats you care about. Every story
-carries a "why this matters" line grounded in your career, not generic news framing.
+Each weekday an AI editor reads HackerNews, GitHub Trending, Lobsters, arXiv and Show HN,
+with the month's "Who is hiring" thread as background. It then writes a brief in a tight
+editorial voice, tuned to your role and the beats you care about. Every story carries a
+"why this matters" line.
 
 Free. Weekdays. 8 a.m. local. No ads, no upsell.
 
@@ -25,7 +25,7 @@ A real annotated edition is live at: <APP_URL>/demo
 
 The premise: reading HN every morning is a part-time job, and the existing newsletters
 are either too breathless, too generic, or so long they join the "read later" pile.
-Dispatch picks five things, ignores four hundred, and stands behind the picks.
+Dispatch reads about a hundred stories and keeps a handful.
 
 Built with: Vite + React frontend, Express + Postgres + Resend backend, gpt-4o-mini
 with an embeddings-based pre-filter so the pool gets cut before the writer call.
@@ -46,12 +46,12 @@ hype-tag heuristics, the editor voice, or any of it.
 2. **"How is this different from TLDR / Refactoring / Bytes?"**
    > Three things: (a) it's a brief written by an editor, not a summary roundup; (b)
    > every story has a career-grounded why-it-matters line specific to your role; (c)
-   > it pulls from six sources (HN/GH/Lobsters/Reddit/arXiv/Show HN) plus hiring + layoff
-   > signal — not just one or two.
+   > it pulls from five sources (HN, GitHub Trending, Lobsters, arXiv, Show HN), with the
+   > monthly hiring thread as background.
 
 3. **"What's the prompt?"**
    > Source is at `server/brief.js`. Happy to walk through it. Short version: voice rules
-   > first (no exclamation marks, no marketing words, no LinkedIn-isms, list ~25 banned
+   > first (no exclamation marks, no marketing words, no LinkedIn-isms, a list of banned
    > phrases), then schema, then a clustered pool with primary refs. The output is JSON.
 
 4. **"Does it actually pick well?"**
@@ -60,33 +60,30 @@ hype-tag heuristics, the editor voice, or any of it.
    > drift. A/B prompt testing lives behind that. Try it on /demo and decide for yourself.
 
 5. **"How much does this cost to run?"**
-   > About $0.007 per brief at gpt-4o-mini, ~$15/mo for 100 users. With the embeddings
-   > pre-filter (text-embedding-3-small + cosine rank locally) we cut pool tokens ~70%
-   > before the writer call. Resend is free under 3k emails/mo. Render free tier hosts the
-   > web + cron. Neon free tier on the DB.
+   > [Fill in from `usage_log` or the OpenAI dashboard. No cost has been measured yet.]
+   > What I have measured: ranking stories with embeddings first makes the writer prompt
+   > about a third smaller (13,923 to 8,855 tokens on one day's stories).
 
 6. **"Is this an LLM hallucinating stories?"**
-   > No — every story in the brief is grounded in a real cluster from the pool. The
-   > editor picks from a set of canonical URLs; it doesn't invent titles or sources. The
-   > worst it does is occasionally write a why-it-matters line that's too generic, which
-   > the quality scorer catches.
+   > The links can't be: the model picks stories by reference number, and the title, URL and
+   > scores come from the source. Quoted comments run only if they match the original thread.
+   > The summaries and the why-it-matters lines are written by the model, so they can be wrong.
 
 7. **"What about the email delivery side?"**
    > Magic-link auth, signed-cookie sessions, no passwords. Daily cron runs hourly and
    > sends to users whose local 8 a.m. is in the current UTC hour. Idempotent per
    > user+date. Sunday gets a separate Week-in-Review.
 
-8. **"Why six sources instead of just HN?"**
+8. **"Why five sources instead of just HN?"**
    > HN alone has a strong but narrow signal. Lobsters surfaces things HN buries
    > (Smalltalk, OCaml, real-system stuff). arXiv is where the ML papers actually live.
-   > Reddit covers stuff HN underweights (web dev specifics). GitHub Trending shows what
-   > devs are actually building. Show HN is the launch firehose. Combined, the pool is
-   > ~5x more diverse — the editor's job is then to cut, not to find.
+   > GitHub Trending shows what devs are actually building. Show HN is the launch firehose.
+   > The editor's job is then to cut, not to find.
 
 9. **"What about privacy?"**
    > Store email, role, beats, delivery prefs, click tracking (for relevance refinement).
-   > No tracking pixels in emails, no analytics scripts on the site. Account delete
-   > cascades everything. Source is open about it.
+   > No tracking pixels in emails. PostHog and Sentry load only if their keys are set at
+   > build time. Deleting your account deletes everything tied to it. The code is public.
 
 10. **"Can I see the source?"**
     > Yes — repo at <REPO_URL>. README walks through the architecture. Especially happy
@@ -96,7 +93,7 @@ hype-tag heuristics, the editor voice, or any of it.
 
 ## Launch-morning checklist (do in order)
 
-- [ ] Verify the cached sample brief is ≤2h old at submission time
+- [ ] Verify `/today` shows today's edition
 - [ ] Verify /demo loads in <1s from a fresh browser (incognito)
 - [ ] Verify /signup → magic link → /account works end-to-end
 - [ ] Verify /api/health returns 200

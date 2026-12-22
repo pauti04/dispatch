@@ -23,7 +23,6 @@ function sourceName(s) {
     hackernews: "HackerNews",
     github_trending: "GitHub",
     lobsters: "Lobsters",
-    reddit: "Reddit",
     arxiv: "arXiv",
     show_hn: "Show HN",
   }[s] || "Source";
@@ -32,20 +31,20 @@ function sourceName(s) {
 function storyHTML(st, isPick) {
   const meta = (() => {
     const m = st.meta || {};
-    if (st.source === "hackernews") return `▲ ${m.score ?? 0} · ${m.comments ?? 0} comments`;
-    if (st.source === "github_trending") return `${m.language || "Repo"} · +${m.stars_today ?? 0} stars today`;
-    if (st.source === "lobsters") return `▲ ${m.score ?? 0} · ${m.comments ?? 0} comments`;
-    if (st.source === "reddit") return `r/${m.subreddit ?? "?"} · ${m.score ?? 0} upvotes`;
+    if (st.source === "hackernews") return `${m.score ?? 0} points, ${m.comments ?? 0} comments`;
+    if (st.source === "github_trending") return `${m.language || "Repository"}, ${m.stars_today ?? 0} stars today`;
+    if (st.source === "lobsters" || st.source === "show_hn") return `${m.score ?? 0} points, ${m.comments ?? 0} comments`;
+    if (st.source === "arxiv") return (m.categories || []).slice(0, 3).join(", ");
     return "";
   })();
   return `
-    <article style="padding:18px 0;border-bottom:1px solid #3a3530">
-      <div style="font-family:Inter,system-ui,sans-serif;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#a89c84;margin-bottom:6px">
-        ${esc(sourceName(st.source))} &middot; ${esc(meta)}${isPick ? ' &middot; <span style="color:#c9a14a">★ Editor\'s Pick</span>' : ""}
+    <article style="padding:18px 0;border-bottom:1px solid #aaa495">
+      <div style="font-family:'Libre Franklin',Arial,sans-serif;font-size:12px;color:#5d584d;margin-bottom:6px">
+        ${esc(sourceName(st.source))}${meta ? ` &middot; ${esc(meta)}` : ""}
       </div>
-      <h3 style="font-family:'DM Serif Display',Georgia,serif;font-size:${isPick ? "32px" : "22px"};line-height:1.18;color:#f4ecdc;margin:0 0 8px"><a href="${esc(st.url)}" style="color:inherit;text-decoration:none">${esc(st.title)}</a></h3>
-      ${st.tldr ? `<p style="font-family:'Crimson Pro',Georgia,serif;font-size:16px;line-height:1.55;color:#d9cfba;margin:0 0 6px">${esc(st.tldr)}</p>` : ""}
-      ${st.why_it_matters ? `<p style="font-family:'Crimson Pro',Georgia,serif;font-style:italic;font-size:14px;color:#a89c84;margin:0">— ${esc(st.why_it_matters)}</p>` : ""}
+      <h3 style="font-family:'Libre Caslon Condensed',Georgia,serif;font-weight:700;font-size:${isPick ? "32px" : "22px"};line-height:1.18;color:#1b1a17;margin:0 0 8px"><a href="${esc(st.url)}" style="color:inherit;text-decoration:none">${esc(st.title)}</a></h3>
+      ${st.tldr ? `<p style="font-family:'Newsreader',Georgia,serif;font-size:16px;line-height:1.55;color:#3a3731;margin:0 0 6px">${esc(st.tldr)}</p>` : ""}
+      ${st.why_it_matters ? `<p style="font-family:'Newsreader',Georgia,serif;font-style:italic;font-size:14px;color:#5d584d;margin:0">— ${esc(st.why_it_matters)}</p>` : ""}
     </article>`;
 }
 
@@ -65,8 +64,8 @@ export function renderBeatPage({ beat, brief, appUrl, ogUrl }) {
       if (!stories.length) return "";
       return `
         <section style="margin-top:36px">
-          <p style="font-family:Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:0.22em;font-size:11px;font-weight:600;color:#c9a14a;margin:0 0 6px">${esc(sec.topic)}</p>
-          <hr style="border:none;border-top:1px solid #3a3530;margin:0 0 18px">
+          <p style="font-family:'Libre Franklin',Arial,sans-serif;font-size:12px;font-weight:600;color:#8f1d14;margin:0 0 6px">${esc(sec.topic)}</p>
+          <hr style="border:none;border-top:1px solid #aaa495;margin:0 0 18px">
           ${stories.map((st) => storyHTML(st, false)).join("")}
         </section>`;
     })
@@ -82,7 +81,7 @@ export function renderBeatPage({ beat, brief, appUrl, ogUrl }) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(description)}" />
-  <meta name="theme-color" content="#0d0c0a" />
+  <meta name="theme-color" content="#eeeae0" />
   <meta property="og:type" content="article" />
   <meta property="og:site_name" content="Dispatch" />
   <meta property="og:title" content="${esc(title)}" />
@@ -93,39 +92,36 @@ export function renderBeatPage({ beat, brief, appUrl, ogUrl }) {
   <meta name="twitter:title" content="${esc(title)}" />
   <meta name="twitter:description" content="${esc(description)}" />
   <meta name="twitter:image" content="${esc(ogUrl)}" />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Crimson+Pro:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Condensed:ital,wght@0,400..700;1,400..700&family=Libre+Franklin:wght@400..800&family=Manufacturing+Consent&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&display=swap" rel="stylesheet" />
   <style>
-    body { margin:0; background:#0d0c0a; color:#f4ecdc; font-family:'Crimson Pro',Georgia,serif; line-height:1.55; }
+    body { margin:0; background:#eeeae0; color:#1b1a17; font-family:'Newsreader',Georgia,serif; line-height:1.55; }
     a { color:inherit }
     .wrap { max-width:760px; margin:0 auto; padding:48px 24px 72px }
-    .kicker { font-family:Inter,system-ui,sans-serif; font-size:10px; letter-spacing:0.22em; text-transform:uppercase; color:#a89c84 }
-    .masthead { text-align:center; padding:32px 0 16px; border-bottom:2px solid #3a3530 }
-    .masthead h1 { font-family:'DM Serif Display',Georgia,serif; font-size:72px; margin:8px 0 4px; letter-spacing:0.01em }
-    .masthead .gold { color:#c9a14a }
+    .kicker { font-family:'Libre Franklin',Arial,sans-serif; font-size:12px; color:#5d584d }
+    .masthead { text-align:center; padding:32px 0 16px; border-bottom:2px solid #aaa495 }
+    .masthead h1 { font-family:'Libre Caslon Condensed',Georgia,serif;font-weight:700; font-size:64px; line-height:1.05; margin:8px 0 12px; letter-spacing:0.01em }
+    .masthead .spot { color:#8f1d14 }
     .lede { text-align:center; margin:36px 0 12px }
-    .headline { font-family:'DM Serif Display',Georgia,serif; font-size:42px; line-height:1.1; color:#f4ecdc; margin:0 0 16px }
-    .editor-note { font-style:italic; color:#d9cfba; max-width:36rem; margin:0 auto }
-    .rule-gold { border:none; border-top:2px solid #c9a14a; margin:24px 0 }
-    .pick-banner { border-top:2px solid #c9a14a; border-bottom:2px solid #c9a14a; padding:24px 0; margin:36px 0 8px; position:relative }
-    .pick-label { position:absolute; top:-9px; left:50%; transform:translateX(-50%); background:#0d0c0a; padding:0 12px; font-family:Inter,system-ui,sans-serif; font-size:10px; font-weight:700; letter-spacing:0.28em; text-transform:uppercase; color:#c9a14a }
+    .headline { font-family:'Libre Caslon Condensed',Georgia,serif;font-weight:700; font-size:42px; line-height:1.1; color:#1b1a17; margin:0 0 16px }
+    .editor-note { font-style:italic; color:#3a3731; max-width:36rem; margin:0 auto }
+    .pick-banner { border-top:2px solid #1b1a17; border-bottom:1px solid #1b1a17; padding:24px 0; margin:36px 0 8px; position:relative }
+    .pick-label { position:absolute; top:-9px; left:50%; transform:translateX(-50%); background:#eeeae0; padding:0 12px; font-family:'Libre Franklin',Arial,sans-serif; font-size:12px; font-weight:700; color:#8f1d14 }
     .cta { text-align:center; margin:48px 0 0 }
-    .btn { display:inline-block; background:#f4ecdc; color:#0d0c0a; font-family:Inter,system-ui,sans-serif; font-weight:600; font-size:13px; letter-spacing:0.08em; text-transform:uppercase; padding:14px 26px; text-decoration:none; border-radius:2px }
-    .btn:hover { background:#c9a14a }
-    .colophon { text-align:center; color:#a89c84; font-size:13px; margin-top:48px; font-style:italic }
-    .colophon a { color:#c9a14a; text-decoration:none }
+    .btn { display:inline-block; background:#1b1a17; color:#eeeae0; font-family:'Libre Franklin',Arial,sans-serif; font-weight:600; font-size:13px; padding:14px 26px; text-decoration:none; border-radius:0 }
+    .btn:hover { background:#8f1d14 }
+    .colophon { text-align:center; color:#5d584d; font-size:13px; margin-top:48px; font-style:italic }
+    .colophon a { color:#8f1d14; text-decoration:none }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header class="masthead">
       <div class="kicker">${esc(dateLine)}</div>
-      <h1>Dispatch <span class="gold">·</span> ${esc(beat.name)}</h1>
+      <h1>Dispatch <span class="spot">·</span> ${esc(beat.name)}</h1>
       <div class="kicker">${esc(beat.tagline)}</div>
     </header>
 
     ${brief?.headline ? `<section class="lede"><p class="kicker">Today's lede</p><h2 class="headline">${esc(brief.headline)}</h2>${brief.editor_note ? `<p class="editor-note">${esc(brief.editor_note)}<br><span class="kicker">— The Editor</span></p>` : ""}</section>` : ""}
-
-    <hr class="rule-gold" />
 
     ${pick ? `<div class="pick-banner"><div class="pick-label">Today's Editor's Pick</div>${storyHTML(pick, true)}</div>` : ""}
 
@@ -137,7 +133,7 @@ export function renderBeatPage({ beat, brief, appUrl, ogUrl }) {
     </div>
 
     <div class="colophon">
-      Edited by an attentive language model. Sourced from HackerNews, GitHub Trending, Lobsters, Reddit, arXiv, and Show HN.<br>
+      Edited by an attentive language model. Sourced from HackerNews, GitHub Trending, Lobsters, arXiv, and Show HN.<br>
       <a href="${esc(appUrl)}/">More from Dispatch</a>
     </div>
   </div>
