@@ -50,7 +50,7 @@ jobs:
 
   audit:
     name: Client build and quality audits
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # Playwright can't install Chromium on 26.04, now the latest
     timeout-minutes: 10
     env:
       # Audit the site on its own, with the bundled editions, so results don't depend on GitHub.
